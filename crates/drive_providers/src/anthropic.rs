@@ -52,14 +52,19 @@ struct AnthropicMessage<'a> {
     content: &'a str,
 }
 
-#[allow(dead_code)]
+// The variants not matched in the streaming loop are deserialized for
+// completeness but intentionally ignored; suppress dead-code per-variant.
 #[derive(Deserialize, Debug)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum AnthropicEvent {
     ContentBlockDelta { delta: ContentDelta },
+    #[allow(dead_code)]
     MessageStart { message: MessageStart },
+    #[allow(dead_code)]
     ContentBlockStart { index: u32, content_block: ContentBlock },
+    #[allow(dead_code)]
     ContentBlockStop { index: u32 },
+    #[allow(dead_code)]
     MessageDelta { delta: MessageDelta },
     MessageStop,
     Ping,
@@ -131,7 +136,7 @@ impl ProviderAdapter for AnthropicAdapter {
 
         let body = MessagesRequest {
             model: &config.model,
-            max_tokens: 8192,
+            max_tokens: config.max_tokens.unwrap_or(8192),
             messages: api_messages,
             system: system_text.as_deref(),
             stream: true,
@@ -283,6 +288,7 @@ mod tests {
             base_url: server.url(),
             api_key: "test-key".into(),
             model: "claude-3-5-sonnet-20241022".into(),
+            max_tokens: None,
         };
         let mut stream = adapter
             .stream(&config, vec![crate::ProviderMessage {
@@ -341,6 +347,7 @@ mod tests {
             base_url: server.url(),
             api_key: "bad-key".into(),
             model: "claude-3-5-sonnet-20241022".into(),
+            max_tokens: None,
         };
         let result = adapter.stream(&config, vec![]).await;
 

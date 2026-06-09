@@ -3,6 +3,8 @@ pub mod error;
 pub mod google;
 pub mod openai;
 pub mod openai_compat;
+#[cfg(feature = "test-util")]
+pub mod mock;
 
 pub use error::ProviderError;
 
@@ -21,6 +23,12 @@ pub type ProviderStream =
 
 /// Configuration for a single provider call, derived from
 /// `warp_multi_agent_api::Request` plus a resolved API key.
+///
+/// # Token budget
+/// `max_tokens` will be joined by additional per-provider budget primitives
+/// (e.g. `thinking_budget_tokens`) in Wave 2.3 when ADR-0014 token-budget
+/// primitives arrive.  Add new budget fields here to avoid a downstream API
+/// break at that point.
 #[derive(Debug, Clone)]
 pub struct ProviderConfig {
     /// Base URL of the provider endpoint (e.g. `https://api.openai.com`).
@@ -29,6 +37,13 @@ pub struct ProviderConfig {
     pub api_key: String,
     /// Model identifier as understood by the provider (e.g. `gpt-4o`).
     pub model: String,
+    /// Maximum tokens the provider may generate.
+    ///
+    /// `None` means "use the provider adapter's built-in default".  Callers
+    /// that need explicit control (e.g. ADR-0014 budget primitives in Wave
+    /// 2.3) should set this.  Anthropic requires the field on the wire; the
+    /// adapter falls back to 8192 when `None`.
+    pub max_tokens: Option<u32>,
 }
 
 /// Minimal representation of a conversation turn fed to the provider.
@@ -80,6 +95,7 @@ pub fn config_from_request(
         base_url: base_url.into(),
         api_key: api_key.into(),
         model: model.into(),
+        max_tokens: None,
     }
 }
 
@@ -228,11 +244,13 @@ pub fn init_event(conversation_id: impl Into<String>) -> api::ResponseEvent {
 /// Lightweight message-id generator used until Wave 2.1 wires in the `uuid` crate.
 pub(crate) fn gen_message_id(prefix: &str) -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
+    // as_nanos() gives total nanos since UNIX_EPOCH — monotonically increasing.
+    // subsec_nanos() resets every second, producing collisions across seconds.
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.subsec_nanos())
+        .map(|d| d.as_nanos())
         .unwrap_or(0);
-    format!("msg-{prefix}-{nanos:010}")
+    format!("msg-{prefix}-{nanos:020}")
 }
 
 #[cfg(test)]
@@ -351,5 +369,30 @@ mod tests {
         assert_eq!(cfg.base_url, "https://api.openai.com");
         assert_eq!(cfg.api_key, "sk-test");
         assert_eq!(cfg.model, "gpt-4o");
+    }
+
+    #[test]
+    fn test_gen_message_id_uses_total_nanos_not_subsec() {
+        // subsec_nanos() resets every second and fits in 10 decimal digits (< 10^9).
+        // as_nanos() since UNIX_EPOCH in 2024+ exceeds 1.7×10^18, requiring > 17 digits.
+        // Verify the suffix has enough magnitude to be a total-epoch count.
+        let id = gen_message_id("x");
+        assert!(id.starts_with("msg-x-"), "id={id}");
+        let suffix = id.strip_prefix("msg-x-").unwrap();
+        let nanos: u128 = suffix.trim_start_matches('0').parse().expect("numeric suffix");
+        // 1.5×10^18 ns ≈ year 2017; anything from a live clock must exceed this.
+        assert!(nanos > 1_500_000_000_000_000_000, "suffix looks like subsec_nanos, got {nanos}");
+    }
+
+    #[test]
+    fn test_gen_message_id_contains_prefix() {
+        let id = gen_message_id("anthropic");
+        assert!(id.starts_with("msg-anthropic-"), "id={id}");
+    }
+
+    #[test]
+    fn test_config_from_request_max_tokens_defaults_none() {
+        let cfg = config_from_request("https://example.com", "key", "model");
+        assert!(cfg.max_tokens.is_none(), "max_tokens should default to None");
     }
 }

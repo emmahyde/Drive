@@ -112,6 +112,10 @@ fn default_client_blocks_provider_hosts() {
 }
 
 #[test]
+// This test makes real TCP connection attempts per host.  In sandboxed CI the
+// connections will be refused or time out, but that is fine: any error except
+// `EgressDenied` confirms the allowlist pass-through is working.  The single-
+// host `allowlisted_host_is_permitted` test above uses the same pattern.
 fn provider_host_is_reachable_when_allowlisted() {
     for host in PROVIDER_HOSTS {
         let mut client = Client::new();

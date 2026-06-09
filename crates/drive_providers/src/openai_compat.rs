@@ -64,6 +64,7 @@ mod tests {
             base_url: "http://localhost:11434".into(),
             api_key: String::new(),
             model: "llama3".into(),
+            max_tokens: None,
         };
         assert_eq!(config.base_url, "http://localhost:11434");
         assert_eq!(config.model, "llama3");

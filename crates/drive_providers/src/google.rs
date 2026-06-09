@@ -267,6 +267,7 @@ mod tests {
             base_url: server.url(),
             api_key: "test-key".into(),
             model: model.into(),
+            max_tokens: None,
         };
         let mut stream = adapter
             .stream(&config, vec![crate::ProviderMessage {
@@ -328,6 +329,7 @@ mod tests {
             base_url: server.url(),
             api_key: "test-key".into(),
             model: model.into(),
+            max_tokens: None,
         };
         let result = adapter.stream(&config, vec![]).await;
 
