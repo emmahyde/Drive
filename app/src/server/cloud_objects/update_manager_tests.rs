@@ -3332,16 +3332,16 @@ fn test_report_initial_load() {
         let server_api = mock_server_api();
         let update_manager_struct = create_update_manager_struct(&mut app, Arc::new(server_api));
 
-        // Before the initial load, the listener should be pending.
-        let mut listener = Box::pin(
-            update_manager_struct
-                .update_manager
-                .read(&app, |update_manager, _| {
-                    update_manager.initial_load_complete()
-                }),
-        );
-        assert!(future::poll_once(&mut listener).await.is_none());
+        // UpdateManager::new sets has_initial_load immediately (ADR-0006: local SQLite is the
+        // source of truth; no server round-trip needed). Listeners resolve right away.
+        let listener = update_manager_struct
+            .update_manager
+            .read(&app, |update_manager, _| {
+                update_manager.initial_load_complete()
+            });
+        assert!(future::poll_once(listener).await.is_some());
 
+        // A subsequent call via mock_initial_load (on_changed_objects_fetched path) keeps it set.
         receive_initial_load_or_polling_update(
             &mut app,
             &update_manager_struct.update_manager,
@@ -3361,10 +3361,6 @@ fn test_report_initial_load() {
             },
         );
 
-        // Afterwards, the listener should get notified.
-        assert!(future::poll_once(listener).await.is_some());
-
-        // Subsequent listeners should complete immediately.
         let listener = update_manager_struct
             .update_manager
             .read(&app, |update_manager, _| {
@@ -7502,5 +7498,23 @@ fn test_add_guest_failure() {
         });
         assert_eq!(cloud_events(&update_manager_struct), vec![]);
         assert!(db_events(&update_manager_struct).is_empty());
+    });
+}
+
+#[test]
+fn test_initial_load_complete_immediately_after_new() {
+    // Regression: UpdateManager::new must set has_initial_load so that
+    // initial_load_complete() resolves without a server round-trip (ADR-0006).
+    App::test(ASSETS, |mut app| async move {
+        initialize_app(&mut app);
+        let server_api = mock_server_api();
+        let update_manager_struct = create_update_manager_struct(&mut app, Arc::new(server_api));
+        let listener = update_manager_struct
+            .update_manager
+            .read(&app, |update_manager, _| update_manager.initial_load_complete());
+        assert!(
+            future::poll_once(listener).await.is_some(),
+            "initial_load_complete should resolve immediately after new (no server sync needed)"
+        );
     });
 }
