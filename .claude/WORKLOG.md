@@ -1,3 +1,39 @@
+# WORKLOG — wave2/2.5-secrets
+
+## 2026-06-09
+
+### Task: 2.5-secrets — de-couple managed_secrets from GCP; local encrypted store for API keys
+
+**Governing:** PRD §6.6; ROADMAP Wave 2 track 2.5
+
+**Decision:** Replace all GCP/GraphQL/cloud-coupled code in `managed_secrets` with a local AES-256-GCM encrypted file store. Keep `gcp.rs` for the `GcpCredentials`/`GcpFederationConfig` helpers (used by future ambient-agent tasks) but remove the `warp_core::safe_debug!` and `crate::client::TaskIdentityToken` dependencies by moving `TaskIdentityToken` into `gcp.rs` and replacing `safe_debug!` with `log::debug!`. Define `SecretType` locally in `types.rs` (replaces `warp_graphql::managed_secrets::ManagedSecretType`). Delete `client.rs` entirely.
+
+**Files changed:**
+
+- `crates/managed_secrets/Cargo.toml` — removed `warpui_core`, `warp_core`, `warp_graphql`, `warp_isolation_platform`, `warp_features`, `vec1` deps; added `aes-gcm = "0.10"`.
+- `crates/managed_secrets/src/types.rs` — new: local `SecretType` enum replacing `warp_graphql::managed_secrets::ManagedSecretType`.
+- `crates/managed_secrets/src/local_store.rs` — new: `LocalSecretsStore` (AES-256-GCM encrypted JSON file; atomic `.tmp`+rename writes; zeroize key on drop).
+- `crates/managed_secrets/src/local_client.rs` — new: `LocalSecretsClient` (Mutex-wrapped synchronous CRUD).
+- `crates/managed_secrets/src/manager.rs` — replaced cloud-backed `ManagedSecretManager` with `LocalSecretManager` (async wrappers over sync store; no GCP/GraphQL/FeatureFlag/warp_isolation_platform deps).
+- `crates/managed_secrets/src/secret_value.rs` — replaced `warp_graphql::managed_secrets::ManagedSecretType` import with local `crate::types::SecretType`; added `Deserialize` + `Clone` derives (needed for store round-trip).
+- `crates/managed_secrets/src/envelope.rs` — replaced `warp_graphql::managed_secrets::ManagedSecretType` with `crate::types::SecretType`.
+- `crates/managed_secrets/src/gcp.rs` — moved `TaskIdentityToken` here (was in deleted `client.rs`); replaced `warp_core::safe_debug!` with `log::debug!`; removed `use crate::client::TaskIdentityToken`.
+- `crates/managed_secrets/src/lib.rs` — removed `pub mod client` and all cloud re-exports; added `pub mod local_client`, `pub mod local_store`, `pub mod types`; re-exports `LocalSecretManager`, `StoreKey`, `SecretType`, `TaskIdentityToken`.
+- `crates/managed_secrets/src/local_store_tests.rs` — new: 9 TDD tests (empty store, insert/retrieve, persist across reopen, remove, update value, update description-only, wrong key, list, client roundtrip).
+- `crates/managed_secrets/src/client.rs` — deleted (all types moved to `gcp.rs` or dropped).
+
+**Original code reused:**
+- `gcp.rs` — reused original `gcp.rs` lines 1–284; only changes: removed `warp_core::safe_debug!` import/calls (→ `log::debug!`), removed `use crate::client::TaskIdentityToken` (moved inline), added `TaskIdentityToken` struct.
+- `envelope.rs` — reused original; changed only the `ManagedSecretType` import source.
+- `secret_value.rs` — reused original; changed `ManagedSecretType` import + added `Deserialize`/`Clone`.
+- `gcp_tests.rs`, `envelope_tests.rs`, `secret_value_tests.rs` — unchanged.
+
+**Test results:** 27 passed, 0 failed (`cargo test -p warp_managed_secrets`).
+
+**Verification:** `per-crate-green` — `warp_managed_secrets` does not transitively depend on `warpui` (verified: `cargo tree -p warp_managed_secrets -i warpui` prints nothing).
+
+---
+
 # WORKLOG — wave1/1.1-telemetry
 
 ## 2026-06-09

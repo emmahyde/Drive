@@ -2,9 +2,9 @@ use std::io;
 use std::sync::Once;
 
 use base64::Engine;
-use warp_graphql::managed_secrets::ManagedSecretType;
 
 use crate::secret_value::ManagedSecretValue;
+use crate::types::SecretType;
 
 mod hpke_impl;
 
@@ -85,7 +85,7 @@ impl UploadKey {
 struct UploadContext<'a> {
     actor_uid: &'a str,
     secret_name: &'a str,
-    secret_type: ManagedSecretType,
+    secret_type: SecretType,
 }
 
 impl<'a> UploadContext<'a> {

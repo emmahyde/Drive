@@ -20,11 +20,9 @@ tink-core = "0.3"
 tink-proto = "0.3"
 tink-hybrid = "0.3"
 zeroize = "1.8"
-warpui_core.workspace = true
-warp_core.workspace = true
-warp_graphql.workspace = true
-vec1.workspace = true
-warp_isolation_platform.workspace = true
+
+# Local encryption: AES-256-GCM for the local secrets store.
+aes-gcm = { version = "0.10", features = ["std"] }
 
 # Pure-Rust HPKE implementation (RFC 9180).
 hpke = { version = "0.13", default-features = false, features = ["alloc", "x25519"] }
@@ -36,3 +34,4 @@ getrandom = { version = "0.3", features = ["wasm_js"] }
 
 [dev-dependencies]
 tink-core = { version = "0.3", features = ["json", "insecure"] }
+tempfile.workspace = true

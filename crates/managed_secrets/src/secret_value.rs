@@ -1,9 +1,10 @@
 use std::fmt;
 
-use serde::Serialize;
-use warp_graphql::managed_secrets::ManagedSecretType;
+use serde::{Deserialize, Serialize};
 
-#[derive(Serialize)]
+use crate::types::SecretType;
+
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(untagged)]
 pub enum ManagedSecretValue {
     RawValue {
@@ -15,9 +16,6 @@ pub enum ManagedSecretValue {
     AnthropicBedrockAccessKey {
         aws_access_key_id: String,
         aws_secret_access_key: String,
-        /// Optional AWS session token. Only required for temporary/STS credentials;
-        /// persistent IAM access keys do not need one. When `None`, the field is
-        /// omitted from the serialized JSON payload sent to the server.
         #[serde(skip_serializing_if = "Option::is_none")]
         aws_session_token: Option<String>,
         aws_region: String,
@@ -28,8 +26,6 @@ pub enum ManagedSecretValue {
     },
     OpenaiApiKey {
         api_key: String,
-        /// Optional base URL for the OpenAI API (e.g. regional endpoints).
-        /// When absent, the harness uses the provider's default endpoint.
         #[serde(skip_serializing_if = "Option::is_none")]
         base_url: Option<String>,
     },
@@ -44,10 +40,6 @@ impl ManagedSecretValue {
         Self::AnthropicApiKey { api_key: s.into() }
     }
 
-    /// Construct an Anthropic Bedrock access key secret from IAM credentials and AWS region.
-    ///
-    /// `session_token` is optional and may be `None` for persistent IAM credentials
-    /// that do not require a session token.
     pub fn anthropic_bedrock_access_key(
         access_key_id: impl Into<String>,
         secret_access_key: impl Into<String>,
@@ -62,7 +54,6 @@ impl ManagedSecretValue {
         }
     }
 
-    /// Construct an Anthropic Bedrock API key secret from a bearer token and AWS region.
     pub fn anthropic_bedrock_api_key(token: impl Into<String>, region: impl Into<String>) -> Self {
         Self::AnthropicBedrockApiKey {
             aws_bearer_token_bedrock: token.into(),
@@ -70,7 +61,6 @@ impl ManagedSecretValue {
         }
     }
 
-    /// Construct an OpenAI API key secret value with an optional base URL.
     pub fn openai_api_key(api_key: impl Into<String>, base_url: Option<String>) -> Self {
         Self::OpenaiApiKey {
             api_key: api_key.into(),
@@ -78,17 +68,15 @@ impl ManagedSecretValue {
         }
     }
 
-    pub fn secret_type(&self) -> ManagedSecretType {
+    pub fn secret_type(&self) -> SecretType {
         match self {
-            ManagedSecretValue::RawValue { .. } => ManagedSecretType::RawValue,
-            ManagedSecretValue::AnthropicApiKey { .. } => ManagedSecretType::AnthropicApiKey,
+            ManagedSecretValue::RawValue { .. } => SecretType::RawValue,
+            ManagedSecretValue::AnthropicApiKey { .. } => SecretType::AnthropicApiKey,
             ManagedSecretValue::AnthropicBedrockAccessKey { .. } => {
-                ManagedSecretType::AnthropicBedrockAccessKey
+                SecretType::AnthropicBedrockAccessKey
             }
-            ManagedSecretValue::AnthropicBedrockApiKey { .. } => {
-                ManagedSecretType::AnthropicBedrockApiKey
-            }
-            ManagedSecretValue::OpenaiApiKey { .. } => ManagedSecretType::OpenaiApiKey,
+            ManagedSecretValue::AnthropicBedrockApiKey { .. } => SecretType::AnthropicBedrockApiKey,
+            ManagedSecretValue::OpenaiApiKey { .. } => SecretType::OpenaiApiKey,
         }
     }
 }

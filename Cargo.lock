@@ -15021,6 +15021,7 @@ dependencies = [
 name = "warp_managed_secrets"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "anyhow",
  "async-trait",
  "base64 0.22.1",
@@ -15036,11 +15037,6 @@ dependencies = [
  "tink-core",
  "tink-hybrid",
  "tink-proto",
- "vec1",
- "warp_core",
- "warp_graphql",
- "warp_isolation_platform",
- "warpui_core",
  "zeroize",
 ]
 
