@@ -19,7 +19,7 @@ thiserror.workspace = true
 tink-core = "0.3"
 tink-proto = "0.3"
 tink-hybrid = "0.3"
-zeroize = "1.8"
+zeroize = { version = "1.8", features = ["derive", "serde"] }
 
 # Local encryption: AES-256-GCM for the local secrets store.
 aes-gcm = { version = "0.10", features = ["std"] }

@@ -916,6 +916,8 @@ mod egress_audit_tests {
             "sessions.app.warp.dev",
             "identitytoolkit.googleapis.com",
             "securetoken.googleapis.com",
+            "sts.googleapis.com",
+            "iamcredentials.googleapis.com",
         ];
         const ALLOWED_HOST: &str = "example.com";
 

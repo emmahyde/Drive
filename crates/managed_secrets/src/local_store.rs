@@ -24,6 +24,8 @@ pub enum StoreError {
     Encrypt(#[source] aes_gcm::Error),
     #[error("secret not found: {0}")]
     NotFound(String),
+    #[error("mutex poisoned — lock was held by a panicking thread")]
+    Poisoned,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -132,13 +134,25 @@ impl LocalSecretsStore {
     }
 
     fn flush(&self) -> Result<(), StoreError> {
+        use std::io::Write as _;
+
         let plaintext = serde_json::to_vec(&self.contents)?;
         let ciphertext = encrypt(&plaintext, &self.key)?;
 
-        // Atomic write: write to `.tmp` sibling, then rename.
-        let tmp = self.path.with_extension("tmp");
-        std::fs::write(&tmp, &ciphertext)?;
-        std::fs::rename(&tmp, &self.path)?;
+        let parent = self.path.parent().unwrap_or_else(|| std::path::Path::new("."));
+        let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+
+        // Permissions must be set before write_all so key material is never visible at 0644.
+        #[cfg(unix)]
+        {
+            let mut perms = tmp.as_file().metadata()?.permissions();
+            use std::os::unix::fs::PermissionsExt as _;
+            perms.set_mode(0o600);
+            tmp.as_file().set_permissions(perms)?;
+        }
+
+        tmp.write_all(&ciphertext)?;
+        tmp.persist(&self.path).map_err(|e| StoreError::Io(e.error))?;
         Ok(())
     }
 }

@@ -101,7 +101,7 @@ fn test_encrypt_managed_secret() {
             "user123",
             "MY_SECRET",
             &ManagedSecretValue::RawValue {
-                value: "secret".to_string(),
+                value: "secret".to_string().into(),
             },
         )
         .expect("failed to encrypt secret");

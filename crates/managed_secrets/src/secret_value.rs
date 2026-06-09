@@ -1,43 +1,52 @@
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::types::SecretType;
 
-#[derive(Serialize, Deserialize, Clone)]
-#[serde(untagged)]
+/// A discriminant tag is required so that serde can distinguish variants that share
+/// field names (e.g. AnthropicApiKey and OpenaiApiKey both have `api_key`). Without
+/// the tag, untagged deserialization would silently match the first structurally-
+/// compatible variant, corrupting stored OpenAI keys into Anthropic keys.
+#[derive(Serialize, Deserialize, Clone, Zeroize, ZeroizeOnDrop)]
+#[serde(tag = "kind")]
 pub enum ManagedSecretValue {
     RawValue {
-        value: String,
+        value: Zeroizing<String>,
     },
     AnthropicApiKey {
-        api_key: String,
+        api_key: Zeroizing<String>,
     },
     AnthropicBedrockAccessKey {
-        aws_access_key_id: String,
-        aws_secret_access_key: String,
+        aws_access_key_id: Zeroizing<String>,
+        aws_secret_access_key: Zeroizing<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        aws_session_token: Option<String>,
-        aws_region: String,
+        aws_session_token: Option<Zeroizing<String>>,
+        aws_region: Zeroizing<String>,
     },
     AnthropicBedrockApiKey {
-        aws_bearer_token_bedrock: String,
-        aws_region: String,
+        aws_bearer_token_bedrock: Zeroizing<String>,
+        aws_region: Zeroizing<String>,
     },
     OpenaiApiKey {
-        api_key: String,
+        api_key: Zeroizing<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        base_url: Option<String>,
+        base_url: Option<Zeroizing<String>>,
     },
 }
 
 impl ManagedSecretValue {
     pub fn raw_value(s: impl Into<String>) -> Self {
-        Self::RawValue { value: s.into() }
+        Self::RawValue {
+            value: Zeroizing::new(s.into()),
+        }
     }
 
     pub fn anthropic_api_key(s: impl Into<String>) -> Self {
-        Self::AnthropicApiKey { api_key: s.into() }
+        Self::AnthropicApiKey {
+            api_key: Zeroizing::new(s.into()),
+        }
     }
 
     pub fn anthropic_bedrock_access_key(
@@ -47,24 +56,24 @@ impl ManagedSecretValue {
         region: impl Into<String>,
     ) -> Self {
         Self::AnthropicBedrockAccessKey {
-            aws_access_key_id: access_key_id.into(),
-            aws_secret_access_key: secret_access_key.into(),
-            aws_session_token: session_token,
-            aws_region: region.into(),
+            aws_access_key_id: Zeroizing::new(access_key_id.into()),
+            aws_secret_access_key: Zeroizing::new(secret_access_key.into()),
+            aws_session_token: session_token.map(Zeroizing::new),
+            aws_region: Zeroizing::new(region.into()),
         }
     }
 
     pub fn anthropic_bedrock_api_key(token: impl Into<String>, region: impl Into<String>) -> Self {
         Self::AnthropicBedrockApiKey {
-            aws_bearer_token_bedrock: token.into(),
-            aws_region: region.into(),
+            aws_bearer_token_bedrock: Zeroizing::new(token.into()),
+            aws_region: Zeroizing::new(region.into()),
         }
     }
 
     pub fn openai_api_key(api_key: impl Into<String>, base_url: Option<String>) -> Self {
         Self::OpenaiApiKey {
-            api_key: api_key.into(),
-            base_url,
+            api_key: Zeroizing::new(api_key.into()),
+            base_url: base_url.map(Zeroizing::new),
         }
     }
 

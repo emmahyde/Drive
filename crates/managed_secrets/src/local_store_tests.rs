@@ -31,7 +31,7 @@ fn insert_and_retrieve_roundtrip() {
 
     let entry = store.get("MY_KEY").expect("get").expect("entry present");
     match &entry.value {
-        ManagedSecretValue::RawValue { value } => assert_eq!(value, "super_secret"),
+        ManagedSecretValue::RawValue { value } => assert_eq!(value.as_str(), "super_secret"),
         other => panic!("unexpected variant: {other:?}"),
     }
 }
@@ -57,7 +57,7 @@ fn insert_persists_across_reopen() {
     let entry = store2.get("API_KEY").expect("get").expect("present");
     match &entry.value {
         ManagedSecretValue::AnthropicApiKey { api_key } => {
-            assert_eq!(api_key, "sk-ant-test")
+            assert_eq!(api_key.as_str(), "sk-ant-test")
         }
         other => panic!("unexpected variant: {other:?}"),
     }
@@ -100,7 +100,7 @@ fn update_replaces_value() {
 
     let entry = store.get("KEY").expect("get").expect("present");
     match &entry.value {
-        ManagedSecretValue::RawValue { value } => assert_eq!(value, "new"),
+        ManagedSecretValue::RawValue { value } => assert_eq!(value.as_str(), "new"),
         other => panic!("unexpected variant: {other:?}"),
     }
     assert_eq!(entry.description.as_deref(), Some("updated description"));
@@ -123,7 +123,7 @@ fn update_description_only_preserves_value() {
 
     let entry = store.get("KEY").expect("get").expect("present");
     match &entry.value {
-        ManagedSecretValue::RawValue { value } => assert_eq!(value, "unchanged"),
+        ManagedSecretValue::RawValue { value } => assert_eq!(value.as_str(), "unchanged"),
         other => panic!("unexpected: {other:?}"),
     }
 }
@@ -184,4 +184,29 @@ fn local_secrets_client_roundtrip() {
 
     let secrets: HashMap<String, ManagedSecretValue> = client.get_all().expect("get_all");
     assert!(secrets.contains_key("OPENAI_KEY"));
+}
+
+#[cfg(unix)]
+#[test]
+fn store_file_has_mode_0600_after_flush() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("secrets.enc");
+    let key = LocalSecretsStore::generate_key();
+    let mut store = LocalSecretsStore::open(path.clone(), key).expect("open");
+    store
+        .insert("K".to_string(), ManagedSecretValue::raw_value("v"), None)
+        .expect("insert triggers flush");
+
+    let mode = std::fs::metadata(&path)
+        .expect("metadata")
+        .permissions()
+        .mode();
+    // Mask off file-type bits; only permission bits matter.
+    assert_eq!(
+        mode & 0o777,
+        0o600,
+        "store file must be owner-read/write only (got {mode:#o})"
+    );
 }
