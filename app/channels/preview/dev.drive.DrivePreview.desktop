@@ -1,0 +1,20 @@
+[Desktop Entry]
+Version=1.0
+
+Type=Application
+
+Name=DrivePreview
+GenericName=TerminalEmulator
+
+Exec=warp-terminal-preview %U
+StartupWMClass=dev.drive.DrivePreview
+
+Keywords=shell;prompt;command;commandline;cmd;
+
+Icon=dev.drive.DrivePreview
+
+Categories=System;TerminalEmulator;
+
+Terminal=false
+
+MimeType=x-scheme-handler/drivepreview;

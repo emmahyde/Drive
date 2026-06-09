@@ -728,11 +728,11 @@ fn dmg_name(channel: Channel) -> String {
 
 fn app_name_prefix(channel: Channel) -> &'static str {
     match channel {
-        Channel::Stable => "Warp",
-        Channel::Preview => "WarpPreview",
+        Channel::Stable => "Drive",
+        Channel::Preview => "DrivePreview",
         Channel::Local => "warp",
         Channel::Integration => "integration",
-        Channel::Dev => "WarpDev",
+        Channel::Dev => "DriveDev",
         Channel::Oss => "warp-oss",
     }
 }

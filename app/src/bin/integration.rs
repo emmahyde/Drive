@@ -18,11 +18,11 @@ pub fn main() -> Result<()> {
         ChannelConfig {
             app_id: AppId::new(
                 "dev",
-                "warp",
+                "drive",
                 if cfg!(target_os = "macos") {
-                    "Warp-Integration"
+                    "Drive-Integration"
                 } else {
-                    "WarpIntegration"
+                    "DriveIntegration"
                 },
             ),
             logfile_name: "warp_integration.log".into(),

@@ -1,0 +1,20 @@
+[Desktop Entry]
+Version=1.0
+
+Type=Application
+
+Name=DriveOss
+GenericName=TerminalEmulator
+
+Exec=warp-terminal-oss %U
+StartupWMClass=dev.drive.DriveOss
+
+Keywords=shell;prompt;command;commandline;cmd;
+
+Icon=dev.drive.DriveOss
+
+Categories=System;TerminalEmulator;
+
+Terminal=false
+
+MimeType=x-scheme-handler/driveoss;

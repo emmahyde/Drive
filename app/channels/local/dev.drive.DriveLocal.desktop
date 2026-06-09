@@ -1,0 +1,20 @@
+[Desktop Entry]
+Version=1.0
+
+Type=Application
+
+Name=DriveLocal
+GenericName=TerminalEmulator
+
+Exec=warp-terminal-local %U
+StartupWMClass=dev.drive.DriveLocal
+
+Keywords=shell;prompt;command;commandline;cmd;
+
+Icon=dev.drive.DriveLocal
+
+Categories=System;TerminalEmulator;
+
+Terminal=false
+
+MimeType=x-scheme-handler/drivelocal;

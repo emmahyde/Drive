@@ -1,0 +1,20 @@
+[Desktop Entry]
+Version=1.0
+
+Type=Application
+
+Name=DriveDev
+GenericName=TerminalEmulator
+
+Exec=warp-terminal-dev %U
+StartupWMClass=dev.drive.DriveDev
+
+Keywords=shell;prompt;command;commandline;cmd;
+
+Icon=dev.drive.DriveDev
+
+Categories=System;TerminalEmulator;
+
+Terminal=false
+
+MimeType=x-scheme-handler/drivedev;

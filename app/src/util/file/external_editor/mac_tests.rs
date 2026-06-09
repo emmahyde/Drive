@@ -2,10 +2,10 @@ use super::is_warp_bundle;
 
 #[test]
 fn is_warp_bundle_recognises_warp_channels() {
-    assert!(is_warp_bundle("dev.warp.Warp"));
-    assert!(is_warp_bundle("dev.warp.WarpDev"));
-    assert!(is_warp_bundle("dev.warp.WarpPreview"));
-    assert!(is_warp_bundle("dev.warp.WarpOss"));
+    assert!(is_warp_bundle("dev.drive.Drive"));
+    assert!(is_warp_bundle("dev.drive.DriveDev"));
+    assert!(is_warp_bundle("dev.drive.DrivePreview"));
+    assert!(is_warp_bundle("dev.drive.DriveOss"));
 }
 
 #[test]
