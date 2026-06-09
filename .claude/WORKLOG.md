@@ -646,3 +646,11 @@ explicit `firebase_auth_api_key.is_empty()` assertion as standing guard.
 **Test results:** `cargo test -p ai` — 282 passed, 1 ignored, 0 failed. `cargo test -p http_client --features test-util` — 9 passed (lib) + 5 passed (zero_egress).
 
 **Commit:** 8acadcb
+
+## 2026-06-09 — ADRs 0009/0010/0011 drafted (Proposed)
+- Drafted the three parked Wave-3 grills solo per user request, status **Proposed (awaiting grill/sign-off)**:
+  - 0009 CLI integration depth: keep harness chassis (PTY + transcript interop, server coupling stripped) + per-agent escalation to richest verified structured surface; parity bar defined.
+  - 0010 agent assets: discover in place (never copy/own CLI agents' files), load natively, manage in-app; Drive-created assets write to ~/.agents.
+  - 0011 MCP: full current-protocol client coverage, Tier 1 prompts/roots/subscriptions, Tier 2 elicitation + consent-gated sampling (ADR-0014 budgets).
+- Evidence re-verified at cite time: mcp/runtime.rs:320-321 (tools+resources only), mcp/Cargo.toml rmcp features, harness exec/transcript anchors, skills subsystem (skill_manager.rs:54), ~/.agents/AGENTS.md rule path.
+- Updated adr/README.md index (Needs-grill → Proposed) and SPEC §5.3–5.5 scaffold notes to point at the proposed decisions. ADR-0015 Linux thread still Needs-grill.

@@ -13,11 +13,11 @@ Status values: **Proposed** · **Accepted** · **Needs-grill** · **Superseded**
 | [0006](0006-local-persistence.md) | Keep Diesel/SQLite local-first; drop cloud-object sync | Accepted |
 | [0007](0007-macos-metal-first.md) | macOS/Metal first; full cross-platform is roadmap | Accepted |
 | [0008](0008-ai-scope.md) | AI scope: native BYOK agent + CLI-agent hosting + generic endpoint | Accepted |
-| 0009 | Multi-agent CLI integration via rich surfaces (RPC / SDK / exec) | Needs-grill |
-| 0010 | Agent assets as first-class objects + skill manager | Needs-grill |
-| 0011 | MCP first-class, full current-protocol coverage | Needs-grill |
+| [0009](0009-cli-agent-integration-depth.md) | Multi-agent CLI integration — harness chassis + richest structured surface per agent | Proposed |
+| [0010](0010-agent-assets-first-class.md) | Agent assets — discover in place, load natively, manage in-app | Proposed |
+| [0011](0011-mcp-full-protocol.md) | MCP host — full protocol coverage, phased, consent-gated sampling | Proposed |
 | [0012](0012-full-parity-definition-of-done.md) | Fidelity: full local parity = definition of done | Accepted |
 | [0013](0013-mcp-config-propagation.md) | MCP server config — Drive as bidirectional config authority | Accepted |
 | [0014](0014-token-budgets-primitive.md) | Token budgets as a first-class primitive (per-run, opt-in on exhaustion) | Accepted (mechanism deferred) |
 
-*Accepted* ADRs are decided and grounded in `../architecture-map.md`. *Needs-grill* ADRs (0009–0011) go through `/grill-with-docs` before their Decision is written — these are where the real product design happens.
+*Accepted* ADRs are decided and grounded in `../architecture-map.md`. *Proposed* ADRs (0009–0011, drafted solo 2026-06-09) carry full Decisions but await grill/sign-off before becoming Accepted — these are where the real product design happens. ADR-0015's Linux-fallback thread remains Needs-grill.

@@ -209,13 +209,13 @@ The conformance gate for 2.3 is:
 5. **Egress audit stays green** — with the tool-loop wired in and no keys configured, the egress audit test (§9) stays green.
 
 ### 5.3 CLI-agent host
-*[Scaffold — Wave 3, ADR-0008/0009 not yet grilled]* ⚠️ **GRILL**: pi RPC/SDK, Claude Agent SDK headless, Codex exec; session/panel model. The `ThirdPartyHarness` already works client-side (`app/src/ai/agent_sdk/driver/harness/`); `pi`/`omp` is net-new.
+*[Scaffold — Wave 3. ADR-0009 now **Proposed**: harness chassis + per-agent escalation to the richest verified structured surface; parity bar = native rendering, resume, config/asset propagation, budget hooks.]* The `ThirdPartyHarness` already works client-side (`app/src/ai/agent_sdk/driver/harness/`); `pi`/`omp` is net-new. Per-agent surface verification (Claude Agent SDK / stream-json, Codex exec --json / app-server, pi RPC) is this section's spec work once 0009 is Accepted.
 
 ### 5.4 MCP subsystem
-*[Scaffold — Wave 3, ADR-0011 not yet grilled]* ⚠️ **GRILL**: full-protocol coverage vs Warp's `mcp` crate. Today only `tools` + `resources` are implemented (`crates/mcp/src/runtime.rs:319-321`); prompts/sampling/roots/elicitation/subscriptions are net-new.
+*[Scaffold — Wave 3. ADR-0011 now **Proposed**: full current-protocol client coverage in two tiers — Tier 1 prompts/roots/subscriptions (rmcp wiring), Tier 2 elicitation then consent-gated sampling (off by default, per-server consent + ADR-0014 budget).]* Today only `tools` + `resources` are wired (`crates/mcp/src/runtime.rs:320-321`, verified 2026-06-09); the rmcp SDK already carries the rest of the protocol surface (`crates/mcp/Cargo.toml:20,35`).
 
 ### 5.5 Agent-asset loader + skill manager
-*[Scaffold — Wave 3, ADR-0010 not yet grilled]* ⚠️ **GRILL**: native loading semantics (agentfiles model) for `~/.claude`, `~/.codex`, `~/.agents`.
+*[Scaffold — Wave 3. ADR-0010 now **Proposed**: discover in place (never copy/own the CLI agents' files), load natively into context assembly + palette, manage in one in-app UI; Drive-created assets write to `~/.agents` so other agents inherit them.]* Warp's existing skill subsystem (`app/src/ai/skills/`, `SkillManager` at `skill_manager.rs:54`) and rules loading (`metadata_project_rules.rs`; `~/.agents/AGENTS.md`) are the foundation; per-format adapters for `~/.claude` / `~/.codex` layouts are this section's spec work once 0010 is Accepted.
 
 ### 5.6 Secrets vault
 *PRD §6.6. ADR-0015 (Needs-grill). Remove `managed_secrets` / `managed_secrets_wasm` and their GCP egress; the OS-keychain backend is already in place.*
