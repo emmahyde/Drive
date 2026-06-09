@@ -330,3 +330,42 @@ explicit `firebase_auth_api_key.is_empty()` assertion as standing guard.
 - Split broken `server_and_rtc_origins_match` (panicked on empty RTC URL) into two focused tests.
 
 **Crates verified green:** `warp_core`, `http_client`, `warp_features`.
+
+---
+
+# WORKLOG — wave2/2.2-providers
+
+## 2026-06-09
+
+### Task: 2.2 Provider adapters — OpenAI, Anthropic, Google, generic OpenAI-compatible (Ollama)
+
+**Governing:** ADR-0003, ADR-0008.
+
+**Decision:** Create `crates/drive_providers` — a new, warpui-free crate that defines the `ProviderAdapter` trait and implements four adapters. The crate has zero GUI dependencies and is fully verifiable with `cargo test -p drive_providers`. Wave 2.1 (`LocalMultiAgentBackend`) will import it to replace the `server_api.generate_multi_agent_output` round-trip.
+
+**TDD:** Wrote failing tests first (struct field names discovered via compile errors from the actual proto), then fixed the implementation to pass.
+
+**Proto field corrections discovered during compile:**
+- `warp_multi_agent_api::request::input::UserQuery.query` (not `.blocks`)
+- `warp_multi_agent_api::message::AgentOutput.text` (not `.sections`)
+- `warp_multi_agent_api::message::UserQuery.query` (not `.blocks`)
+- `warp_multi_agent_api::Message` requires `task_id`, `citations`, `server_message_data` fields
+- `warp_multi_agent_api::request::Input` has `..Default::default()` for optional `context`
+
+**Files changed:**
+- `crates/drive_providers/Cargo.toml` — new crate manifest; depends on `async-stream`, `async-trait`, `reqwest`, `serde_json`, `thiserror`, `tokio`, `warp_multi_agent_api`; no warpui.
+- `crates/drive_providers/src/lib.rs` — `ProviderAdapter` trait, `ProviderConfig`, `ProviderMessage`, `MessageRole`; helpers `messages_from_request`, `assistant_messages_from_task_context`, `finished_event`, `text_delta_event`, `init_event`.
+- `crates/drive_providers/src/error.rs` — `ProviderError` enum.
+- `crates/drive_providers/src/openai.rs` — `OpenAiAdapter`; SSE `/v1/chat/completions` stream parser.
+- `crates/drive_providers/src/anthropic.rs` — `AnthropicAdapter`; Anthropic messages SSE stream; system prompt hoisted to top-level field.
+- `crates/drive_providers/src/google.rs` — `GoogleAdapter`; Gemini `streamGenerateContent?alt=sse`; `assistant` role mapped to `"model"`.
+- `crates/drive_providers/src/openai_compat.rs` — `OpenAiCompatAdapter`; thin wrapper over `OpenAiAdapter`; covers Ollama and any OpenAI-compatible local endpoint.
+- `Cargo.toml` — added `drive_providers = { path = "crates/drive_providers" }` to workspace deps.
+
+**Original Warp code reused:**
+- `crates/ai/src/api_keys.rs:23–49` — `ApiKeys`/`CustomEndpoint` structs: not modified; `ProviderConfig` mirrors the same OpenAI/Anthropic/Google/custom-endpoint model.
+- `app/src/ai/agent/api/impl.rs:14` — `generate_multi_agent_output` entry point: not modified; Wave 2.1 will redirect it to `LocalMultiAgentBackend` which will consume `drive_providers`.
+
+**Test results:** `cargo test -p drive_providers` — 18 passed, 0 failed.
+
+**Verification:** `per-crate-green` — `drive_providers` has no transitive dep on `warpui`; `cargo test -p drive_providers` green.

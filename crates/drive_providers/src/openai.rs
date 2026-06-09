@@ -1,0 +1,208 @@
+//! OpenAI chat-completions adapter (streaming).
+//!
+//! Translates `ProviderMessage` list → POST /v1/chat/completions with
+//! `stream: true`, parses SSE `data: {...}` lines, and re-emits each text
+//! delta as a `ResponseEvent::ClientActions(AddMessagesToTask)`.
+
+use async_trait::async_trait;
+use futures::StreamExt;
+use serde::{Deserialize, Serialize};
+
+use crate::error::ProviderError;
+use crate::{MessageRole, ProviderAdapter, ProviderConfig, ProviderMessage, ProviderStream};
+use crate::{finished_event, init_event, text_delta_event};
+
+pub struct OpenAiAdapter {
+    client: reqwest::Client,
+}
+
+impl OpenAiAdapter {
+    pub fn new() -> Self {
+        Self {
+            client: reqwest::Client::new(),
+        }
+    }
+
+    pub fn with_client(client: reqwest::Client) -> Self {
+        Self { client }
+    }
+}
+
+impl Default for OpenAiAdapter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ── OpenAI wire types ──────────────────────────────────────────────────────
+
+#[derive(Serialize)]
+struct ChatRequest<'a> {
+    model: &'a str,
+    messages: Vec<ChatMessage<'a>>,
+    stream: bool,
+}
+
+#[derive(Serialize)]
+struct ChatMessage<'a> {
+    role: &'a str,
+    content: &'a str,
+}
+
+#[derive(Deserialize, Debug)]
+struct StreamChunk {
+    choices: Vec<Choice>,
+}
+
+#[derive(Deserialize, Debug)]
+struct Choice {
+    delta: Delta,
+}
+
+#[derive(Deserialize, Debug, Default)]
+struct Delta {
+    content: Option<String>,
+}
+
+fn role_str(role: &MessageRole) -> &'static str {
+    match role {
+        MessageRole::System => "system",
+        MessageRole::User => "user",
+        MessageRole::Assistant => "assistant",
+    }
+}
+
+#[async_trait]
+impl ProviderAdapter for OpenAiAdapter {
+    fn id(&self) -> &'static str {
+        "openai"
+    }
+
+    async fn stream(
+        &self,
+        config: &ProviderConfig,
+        messages: Vec<ProviderMessage>,
+    ) -> Result<ProviderStream, ProviderError> {
+        let url = format!("{}/v1/chat/completions", config.base_url.trim_end_matches('/'));
+
+        let chat_messages: Vec<ChatMessage<'_>> = messages
+            .iter()
+            .map(|m| ChatMessage {
+                role: role_str(&m.role),
+                content: &m.content,
+            })
+            .collect();
+
+        let body = ChatRequest {
+            model: &config.model,
+            messages: chat_messages,
+            stream: true,
+        };
+
+        let resp = self
+            .client
+            .post(&url)
+            .bearer_auth(&config.api_key)
+            .json(&body)
+            .send()
+            .await?;
+
+        if !resp.status().is_success() {
+            let status = resp.status().as_u16();
+            let body = resp.text().await.unwrap_or_default();
+            return Err(ProviderError::Http { status, body });
+        }
+
+        let conversation_id = String::new();
+        let task_id = "0".to_owned();
+        let message_id = uuid_v4();
+
+        let byte_stream = resp.bytes_stream();
+        let output = async_stream::stream! {
+            yield Ok(init_event(conversation_id));
+
+            let mut buf = String::new();
+            tokio::pin!(byte_stream);
+            while let Some(chunk_result) = byte_stream.next().await {
+                let bytes = match chunk_result {
+                    Ok(b) => b,
+                    Err(e) => { yield Err(ProviderError::Network(e)); return; }
+                };
+                buf.push_str(&String::from_utf8_lossy(&bytes));
+
+                // SSE lines are delimited by "\n"; multi-line events end with
+                // a blank line, but OpenAI sends one JSON object per line.
+                while let Some(pos) = buf.find('\n') {
+                    let line = buf[..pos].trim().to_owned();
+                    buf = buf[pos + 1..].to_owned();
+
+                    if line.is_empty() { continue; }
+
+                    let data = if let Some(s) = line.strip_prefix("data: ") { s } else { continue };
+                    if data == "[DONE]" { break; }
+
+                    match serde_json::from_str::<StreamChunk>(data) {
+                        Ok(chunk) => {
+                            for choice in chunk.choices {
+                                if let Some(text) = choice.delta.content {
+                                    if !text.is_empty() {
+                                        yield Ok(text_delta_event(&task_id, &message_id, &text));
+                                    }
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            yield Err(ProviderError::Json(e));
+                            return;
+                        }
+                    }
+                }
+            }
+
+            yield Ok(finished_event());
+        };
+
+        Ok(Box::pin(output))
+    }
+}
+
+fn uuid_v4() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    // Lightweight deterministic ID; 2.1 will wire in uuid crate.
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.subsec_nanos())
+        .unwrap_or(0);
+    format!("msg-openai-{nanos:010}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_role_str_mapping() {
+        assert_eq!(role_str(&MessageRole::System), "system");
+        assert_eq!(role_str(&MessageRole::User), "user");
+        assert_eq!(role_str(&MessageRole::Assistant), "assistant");
+    }
+
+    #[test]
+    fn test_openai_adapter_id() {
+        assert_eq!(OpenAiAdapter::new().id(), "openai");
+    }
+
+    #[test]
+    fn test_stream_chunk_deserialize_content() {
+        let json = r#"{"choices":[{"delta":{"content":"hello"},"index":0,"finish_reason":null}]}"#;
+        let chunk: StreamChunk = serde_json::from_str(json).unwrap();
+        assert_eq!(chunk.choices[0].delta.content.as_deref(), Some("hello"));
+    }
+
+    #[test]
+    fn test_stream_chunk_deserialize_done_sentinel_is_not_json() {
+        // "[DONE]" is the OpenAI terminator; it must NOT be parsed as JSON.
+        let result = serde_json::from_str::<StreamChunk>("[DONE]");
+        assert!(result.is_err());
+    }
+}

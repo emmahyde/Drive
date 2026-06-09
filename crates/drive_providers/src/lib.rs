@@ -1,0 +1,323 @@
+//! Drive provider adapters — Wave 2.2
+//!
+//! Each adapter takes a `warp_multi_agent_api::Request`, calls the
+//! appropriate provider REST API, and streams back
+//! `warp_multi_agent_api::ResponseEvent` items.
+//!
+//! The adapters are deliberately warpui-free so they can be unit-tested
+//! without a Metal runtime.
+
+pub mod anthropic;
+pub mod error;
+pub mod google;
+pub mod openai;
+pub mod openai_compat;
+
+pub use error::ProviderError;
+
+use std::pin::Pin;
+
+use async_trait::async_trait;
+use futures::Stream;
+use warp_multi_agent_api as api;
+
+/// A stream of provider response events.
+///
+/// Yields `warp_multi_agent_api::ResponseEvent` values that the
+/// `LocalMultiAgentBackend` (Wave 2.1) forwards to the agent-UI unchanged.
+pub type ProviderStream =
+    Pin<Box<dyn Stream<Item = Result<api::ResponseEvent, ProviderError>> + Send + 'static>>;
+
+/// Configuration for a single provider call, derived from
+/// `warp_multi_agent_api::Request` plus a resolved API key.
+#[derive(Debug, Clone)]
+pub struct ProviderConfig {
+    /// Base URL of the provider endpoint (e.g. `https://api.openai.com`).
+    pub base_url: String,
+    /// API key for bearer-token authentication.
+    pub api_key: String,
+    /// Model identifier as understood by the provider (e.g. `gpt-4o`).
+    pub model: String,
+}
+
+/// Minimal representation of a conversation turn fed to the provider.
+///
+/// Only the fields needed to round-trip through every supported provider are
+/// included here; 2.3 (streaming + tool-call loop) will extend this.
+#[derive(Debug, Clone)]
+pub struct ProviderMessage {
+    pub role: MessageRole,
+    pub content: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MessageRole {
+    System,
+    User,
+    Assistant,
+}
+
+/// A single provider adapter.
+///
+/// Implementors translate a list of conversation messages plus provider
+/// config into a `ProviderStream`.  The stream MUST emit at least one
+/// `ResponseEvent` and MUST end with a
+/// `ResponseEvent { type: Finished(StreamFinished { … }) }`.
+#[async_trait]
+pub trait ProviderAdapter: Send + Sync + 'static {
+    /// Unique kebab-case identifier (e.g. `"openai"`, `"anthropic"`).
+    fn id(&self) -> &'static str;
+
+    /// Send `messages` to the provider and return a streaming response.
+    async fn stream(
+        &self,
+        config: &ProviderConfig,
+        messages: Vec<ProviderMessage>,
+    ) -> Result<ProviderStream, ProviderError>;
+}
+
+/// Build a `ProviderConfig` from a `warp_multi_agent_api::Request` and an
+/// explicit base URL.  API key is extracted from the request's `api_keys`
+/// field for the relevant provider.
+pub fn config_from_request(
+    request: &api::Request,
+    base_url: impl Into<String>,
+    api_key: impl Into<String>,
+    model: impl Into<String>,
+) -> ProviderConfig {
+    let _ = request; // may use settings in future waves
+    ProviderConfig {
+        base_url: base_url.into(),
+        api_key: api_key.into(),
+        model: model.into(),
+    }
+}
+
+/// Extract a flat list of `ProviderMessage`s from a
+/// `warp_multi_agent_api::Request`.
+///
+/// Only handles the `UserInputs` path (the common agent path).  Other input
+/// types (code-review, passive suggestions, etc.) are not supported by the
+/// BYOK path in Wave 2.2 — callers must gate on input type before calling
+/// this helper.
+pub fn messages_from_request(
+    request: &api::Request,
+) -> Result<Vec<ProviderMessage>, ProviderError> {
+    use api::request::input::Type;
+
+    let input = request
+        .input
+        .as_ref()
+        .ok_or_else(|| ProviderError::InvalidRequest("request has no input".into()))?;
+
+    match &input.r#type {
+        Some(Type::UserInputs(user_inputs)) => {
+            let mut messages = Vec::new();
+            for ui in &user_inputs.inputs {
+                use api::request::input::user_inputs::user_input::Input;
+                match ui.input.as_ref() {
+                    Some(Input::UserQuery(uq)) => {
+                        messages.push(ProviderMessage {
+                            role: MessageRole::User,
+                            content: uq.query.clone(),
+                        });
+                    }
+                    // Wave 2.3 handles the tool-call loop; skip results for now.
+                    Some(Input::ToolCallResult(_)) => {}
+                    _ => {}
+                }
+            }
+            Ok(messages)
+        }
+        Some(Type::ResumeConversation(_)) => Ok(vec![]),
+        None | Some(_) => Err(ProviderError::UnsupportedInputType),
+    }
+}
+
+/// Collect assistant messages from the `task_context` of a request so
+/// that they can be prepended as prior-turn context when the provider
+/// supports multi-turn conversations.
+pub fn assistant_messages_from_task_context(
+    request: &api::Request,
+) -> Vec<ProviderMessage> {
+    let mut messages = Vec::new();
+    let tasks = match request.task_context.as_ref() {
+        Some(tc) => &tc.tasks,
+        None => return messages,
+    };
+
+    use api::message::Message;
+    for task in tasks {
+        for msg in &task.messages {
+            match msg.message.as_ref() {
+                Some(Message::AgentOutput(ao)) => {
+                    if !ao.text.is_empty() {
+                        messages.push(ProviderMessage {
+                            role: MessageRole::Assistant,
+                            content: ao.text.clone(),
+                        });
+                    }
+                }
+                Some(Message::UserQuery(uq)) => {
+                    if !uq.query.is_empty() {
+                        messages.push(ProviderMessage {
+                            role: MessageRole::User,
+                            content: uq.query.clone(),
+                        });
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    messages
+}
+
+/// Build a terminal `StreamFinished` `ResponseEvent`.
+pub fn finished_event() -> api::ResponseEvent {
+    use api::response_event::stream_finished as sf;
+    api::ResponseEvent {
+        r#type: Some(api::response_event::Type::Finished(
+            api::response_event::StreamFinished {
+                reason: Some(sf::Reason::Done(sf::Done {})),
+                conversation_usage_metadata: None,
+                token_usage: vec![],
+                should_refresh_model_config: false,
+                request_cost: None,
+            },
+        )),
+    }
+}
+
+/// Build a `ClientActions` `ResponseEvent` carrying one `AgentOutput` text
+/// delta so the UI can stream text progressively.
+pub fn text_delta_event(task_id: &str, message_id: &str, text: &str) -> api::ResponseEvent {
+    use api::client_action as ca;
+
+    let msg = api::Message {
+        id: message_id.to_owned(),
+        task_id: task_id.to_owned(),
+        request_id: String::new(),
+        timestamp: None,
+        citations: vec![],
+        server_message_data: String::new(),
+        message: Some(api::message::Message::AgentOutput(api::message::AgentOutput {
+            text: text.to_owned(),
+            ..Default::default()
+        })),
+    };
+
+    api::ResponseEvent {
+        r#type: Some(api::response_event::Type::ClientActions(
+            api::response_event::ClientActions {
+                actions: vec![api::ClientAction {
+                    action: Some(ca::Action::AddMessagesToTask(ca::AddMessagesToTask {
+                        task_id: task_id.to_owned(),
+                        messages: vec![msg],
+                    })),
+                }],
+            },
+        )),
+    }
+}
+
+/// Build a `StreamInit` `ResponseEvent`.
+pub fn init_event(conversation_id: impl Into<String>) -> api::ResponseEvent {
+    api::ResponseEvent {
+        r#type: Some(api::response_event::Type::Init(
+            api::response_event::StreamInit {
+                conversation_id: conversation_id.into(),
+                request_id: String::new(),
+                run_id: String::new(),
+            },
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_finished_event_has_done_reason() {
+        let ev = finished_event();
+        match ev.r#type {
+            Some(api::response_event::Type::Finished(sf)) => {
+                assert!(
+                    matches!(
+                        sf.reason,
+                        Some(api::response_event::stream_finished::Reason::Done(_))
+                    ),
+                    "expected Done reason"
+                );
+            }
+            other => panic!("expected Finished, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_init_event_carries_conversation_id() {
+        let ev = init_event("conv-123");
+        match ev.r#type {
+            Some(api::response_event::Type::Init(init)) => {
+                assert_eq!(init.conversation_id, "conv-123");
+            }
+            other => panic!("expected Init, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_text_delta_event_embeds_text() {
+        let ev = text_delta_event("task-1", "msg-1", "hello");
+        match ev.r#type {
+            Some(api::response_event::Type::ClientActions(ca)) => {
+                let action = ca.actions.first().expect("expected an action");
+                match action.action.as_ref().expect("action present") {
+                    api::client_action::Action::AddMessagesToTask(add) => {
+                        let msg = add.messages.first().expect("one message");
+                        match msg.message.as_ref().expect("message present") {
+                            api::message::Message::AgentOutput(ao) => {
+                                assert_eq!(ao.text, "hello");
+                            }
+                            other => panic!("expected AgentOutput, got {other:?}"),
+                        }
+                    }
+                    other => panic!("expected AddMessagesToTask, got {other:?}"),
+                }
+            }
+            other => panic!("expected ClientActions, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_messages_from_request_empty_input_returns_error() {
+        let request = api::Request::default();
+        let result = messages_from_request(&request);
+        assert!(result.is_err(), "expected error for missing input");
+    }
+
+    #[test]
+    fn test_messages_from_request_user_inputs_path() {
+        use api::request::input::{user_inputs::{user_input::Input, UserInput}, Type, UserInputs};
+
+        let request = api::Request {
+            input: Some(api::request::Input {
+                r#type: Some(Type::UserInputs(UserInputs {
+                    inputs: vec![UserInput {
+                        input: Some(Input::UserQuery(api::request::input::UserQuery {
+                            query: "hello from user".into(),
+                            ..Default::default()
+                        })),
+                    }],
+                })),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        let msgs = messages_from_request(&request).expect("should succeed");
+        assert_eq!(msgs.len(), 1);
+        assert_eq!(msgs[0].role, MessageRole::User);
+        assert_eq!(msgs[0].content, "hello from user");
+    }
+}
