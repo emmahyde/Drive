@@ -58,6 +58,22 @@ pub enum EventPayload {
     },
 }
 
+impl Event {
+    pub fn zeroed(timestamp: DateTime<Utc>) -> Self {
+        Self {
+            payload: EventPayload::NamedEvent {
+                user_id: None,
+                anonymous_id: String::new(),
+                name: Cow::Borrowed(""),
+                value: None,
+            },
+            session_created_at: timestamp,
+            timestamp,
+            contains_ugc: false,
+        }
+    }
+}
+
 impl EventStore {
     pub(super) fn new() -> Self {
         let initial_timestamp = get_current_time();

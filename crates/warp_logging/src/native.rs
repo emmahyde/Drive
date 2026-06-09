@@ -475,7 +475,6 @@ fn temp_log_file_path(log_directory: impl AsRef<Path>) -> PathBuf {
         .join(format!("{channel_logfile_name}.{TEMP_LOG_FILE_SUFFIX}"))
 }
 
-
 fn init_internal(
     is_from_crash_recovery_process: bool,
     is_cli: bool,

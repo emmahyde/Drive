@@ -14837,8 +14837,6 @@ dependencies = [
  "regex",
  "reqwest",
  "schemars",
- "sentry",
- "sentry-log",
  "serde",
  "serde_json",
  "serde_with",
