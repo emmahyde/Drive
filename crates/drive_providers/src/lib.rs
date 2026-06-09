@@ -1,12 +1,3 @@
-//! Drive provider adapters — Wave 2.2
-//!
-//! Each adapter takes a `warp_multi_agent_api::Request`, calls the
-//! appropriate provider REST API, and streams back
-//! `warp_multi_agent_api::ResponseEvent` items.
-//!
-//! The adapters are deliberately warpui-free so they can be unit-tested
-//! without a Metal runtime.
-
 pub mod anthropic;
 pub mod error;
 pub mod google;
@@ -57,6 +48,9 @@ pub enum MessageRole {
     Assistant,
 }
 
+/// Placeholder task-id used until Wave 2.1 wires real task context.
+pub(crate) const DEFAULT_TASK_ID: &str = "0";
+
 /// A single provider adapter.
 ///
 /// Implementors translate a list of conversation messages plus provider
@@ -76,16 +70,12 @@ pub trait ProviderAdapter: Send + Sync + 'static {
     ) -> Result<ProviderStream, ProviderError>;
 }
 
-/// Build a `ProviderConfig` from a `warp_multi_agent_api::Request` and an
-/// explicit base URL.  API key is extracted from the request's `api_keys`
-/// field for the relevant provider.
+/// Build a `ProviderConfig` from an explicit base URL, API key, and model.
 pub fn config_from_request(
-    request: &api::Request,
     base_url: impl Into<String>,
     api_key: impl Into<String>,
     model: impl Into<String>,
 ) -> ProviderConfig {
-    let _ = request; // may use settings in future waves
     ProviderConfig {
         base_url: base_url.into(),
         api_key: api_key.into(),
@@ -129,7 +119,8 @@ pub fn messages_from_request(
             }
             Ok(messages)
         }
-        Some(Type::ResumeConversation(_)) => Ok(vec![]),
+        // ResumeConversation carries no new user text; providers reject empty message lists.
+        Some(Type::ResumeConversation(_)) => Err(ProviderError::UnsupportedInputType),
         None | Some(_) => Err(ProviderError::UnsupportedInputType),
     }
 }
@@ -234,6 +225,16 @@ pub fn init_event(conversation_id: impl Into<String>) -> api::ResponseEvent {
     }
 }
 
+/// Lightweight message-id generator used until Wave 2.1 wires in the `uuid` crate.
+pub(crate) fn gen_message_id(prefix: &str) -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.subsec_nanos())
+        .unwrap_or(0);
+    format!("msg-{prefix}-{nanos:010}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -319,5 +320,36 @@ mod tests {
         assert_eq!(msgs.len(), 1);
         assert_eq!(msgs[0].role, MessageRole::User);
         assert_eq!(msgs[0].content, "hello from user");
+    }
+
+    #[test]
+    fn test_messages_from_request_resume_conversation_returns_error() {
+        use api::request::input::{Type, ResumeConversation};
+
+        let request = api::Request {
+            input: Some(api::request::Input {
+                r#type: Some(Type::ResumeConversation(ResumeConversation::default())),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        let result = messages_from_request(&request);
+        assert!(
+            matches!(result, Err(ProviderError::UnsupportedInputType)),
+            "ResumeConversation must return UnsupportedInputType, got: {result:?}"
+        );
+    }
+
+    #[test]
+    fn test_config_from_request_builds_config() {
+        let cfg = config_from_request(
+            "https://api.openai.com",
+            "sk-test",
+            "gpt-4o",
+        );
+        assert_eq!(cfg.base_url, "https://api.openai.com");
+        assert_eq!(cfg.api_key, "sk-test");
+        assert_eq!(cfg.model, "gpt-4o");
     }
 }

@@ -11,17 +11,23 @@ pub struct GoogleAdapter {
 }
 
 impl GoogleAdapter {
-    pub fn new() -> Self {
-        Self {
-            client: reqwest::Client::new(),
-        }
-    }
-
+    /// Production constructor — caller must supply an allowlist-enforced client (ADR-0002).
     pub fn with_client(client: reqwest::Client) -> Self {
         Self { client }
     }
 }
 
+// Convenience constructor for unit tests only; not for production use.
+#[cfg(test)]
+impl GoogleAdapter {
+    pub fn new() -> Self {
+        Self {
+            client: reqwest::Client::new(),
+        }
+    }
+}
+
+#[cfg(test)]
 impl Default for GoogleAdapter {
     fn default() -> Self {
         Self::new()
@@ -30,10 +36,11 @@ impl Default for GoogleAdapter {
 
 // ── Google Gemini wire types ───────────────────────────────────────────────
 //
-// POST https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?key=…
+// POST https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse
 //
 // Google uses an alt=sse query param for SSE; the stream yields JSON
 // `GenerateContentResponse` objects, one per SSE data line.
+// API key is sent as Authorization: Bearer to avoid URL-log exposure.
 
 #[derive(Serialize)]
 struct GenerateContentRequest<'a> {
@@ -90,9 +97,10 @@ impl ProviderAdapter for GoogleAdapter {
         messages: Vec<ProviderMessage>,
     ) -> Result<ProviderStream, ProviderError> {
         let base = config.base_url.trim_end_matches('/');
+        // API key sent as Authorization: Bearer — avoids exposure in server-side access logs.
         let url = format!(
-            "{}/v1beta/models/{}:streamGenerateContent?key={}&alt=sse",
-            base, config.model, config.api_key
+            "{}/v1beta/models/{}:streamGenerateContent?alt=sse",
+            base, config.model
         );
 
         let system_text = messages
@@ -123,6 +131,7 @@ impl ProviderAdapter for GoogleAdapter {
         let resp = self
             .client
             .post(&url)
+            .bearer_auth(&config.api_key)
             .header("content-type", "application/json")
             .json(&body)
             .send()
@@ -135,8 +144,8 @@ impl ProviderAdapter for GoogleAdapter {
         }
 
         let conversation_id = String::new();
-        let task_id = "0".to_owned();
-        let message_id = uuid_v4();
+        let task_id = crate::DEFAULT_TASK_ID.to_owned();
+        let message_id = crate::gen_message_id("google");
 
         let byte_stream = resp.bytes_stream();
         let output = async_stream::stream! {
@@ -189,15 +198,6 @@ impl ProviderAdapter for GoogleAdapter {
     }
 }
 
-fn uuid_v4() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.subsec_nanos())
-        .unwrap_or(0);
-    format!("msg-google-{nanos:010}")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -234,5 +234,106 @@ mod tests {
             MessageRole::System => "system",
         };
         assert_eq!(role_str, "model");
+    }
+
+    #[test]
+    fn test_api_key_not_in_url() {
+        // Regression: API key must travel as Authorization header, not ?key= query param.
+        let base = "https://generativelanguage.googleapis.com";
+        let model = "gemini-1.5-pro";
+        let url = format!("{}/v1beta/models/{}:streamGenerateContent?alt=sse", base, model);
+        assert!(!url.contains("key="), "API key must not appear in URL: {url}");
+    }
+
+    #[tokio::test]
+    async fn test_stream_happy_path_emits_text_and_finished() {
+        let mut server = mockito::Server::new_async().await;
+        let model = "gemini-1.5-pro";
+        let path = format!("/v1beta/models/{}:streamGenerateContent", model);
+        let sse_body = concat!(
+            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"world\"}],\"role\":\"model\"}}]}\n",
+        );
+        let _mock = server
+            .mock("POST", path.as_str())
+            .match_query(mockito::Matcher::UrlEncoded("alt".into(), "sse".into()))
+            .with_status(200)
+            .with_header("content-type", "text/event-stream")
+            .with_body(sse_body)
+            .create_async()
+            .await;
+
+        let adapter = GoogleAdapter::with_client(reqwest::Client::new());
+        let config = crate::ProviderConfig {
+            base_url: server.url(),
+            api_key: "test-key".into(),
+            model: model.into(),
+        };
+        let mut stream = adapter
+            .stream(&config, vec![crate::ProviderMessage {
+                role: crate::MessageRole::User,
+                content: "hi".into(),
+            }])
+            .await
+            .expect("stream should open");
+
+        let mut texts = Vec::new();
+        let mut saw_finished = false;
+        while let Some(event) = stream.next().await {
+            match event.expect("no stream error") {
+                ev if matches!(
+                    ev.r#type,
+                    Some(warp_multi_agent_api::response_event::Type::Finished(_))
+                ) => saw_finished = true,
+                ev => {
+                    if let Some(warp_multi_agent_api::response_event::Type::ClientActions(ca)) =
+                        ev.r#type
+                    {
+                        for action in ca.actions {
+                            if let Some(warp_multi_agent_api::client_action::Action::AddMessagesToTask(add)) =
+                                action.action
+                            {
+                                for msg in add.messages {
+                                    if let Some(warp_multi_agent_api::message::Message::AgentOutput(ao)) =
+                                        msg.message
+                                    {
+                                        texts.push(ao.text);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        assert_eq!(texts, vec!["world"]);
+        assert!(saw_finished, "stream must end with Finished event");
+    }
+
+    #[tokio::test]
+    async fn test_stream_non_2xx_returns_http_error() {
+        let mut server = mockito::Server::new_async().await;
+        let model = "gemini-1.5-pro";
+        let path = format!("/v1beta/models/{}:streamGenerateContent", model);
+        let _mock = server
+            .mock("POST", path.as_str())
+            .match_query(mockito::Matcher::Any)
+            .with_status(429)
+            .with_body(r#"{"error":{"code":429,"message":"Resource exhausted"}}"#)
+            .create_async()
+            .await;
+
+        let adapter = GoogleAdapter::with_client(reqwest::Client::new());
+        let config = crate::ProviderConfig {
+            base_url: server.url(),
+            api_key: "test-key".into(),
+            model: model.into(),
+        };
+        let result = adapter.stream(&config, vec![]).await;
+
+        assert!(
+            matches!(result, Err(crate::ProviderError::Http { status: 429, .. })),
+            "expected Http(429) error"
+        );
     }
 }

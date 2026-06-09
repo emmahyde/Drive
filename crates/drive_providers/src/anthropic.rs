@@ -11,17 +11,23 @@ pub struct AnthropicAdapter {
 }
 
 impl AnthropicAdapter {
-    pub fn new() -> Self {
-        Self {
-            client: reqwest::Client::new(),
-        }
-    }
-
+    /// Production constructor — caller must supply an allowlist-enforced client (ADR-0002).
     pub fn with_client(client: reqwest::Client) -> Self {
         Self { client }
     }
 }
 
+// Convenience constructor for unit tests only; not for production use.
+#[cfg(test)]
+impl AnthropicAdapter {
+    pub fn new() -> Self {
+        Self {
+            client: reqwest::Client::new(),
+        }
+    }
+}
+
+#[cfg(test)]
 impl Default for AnthropicAdapter {
     fn default() -> Self {
         Self::new()
@@ -148,8 +154,8 @@ impl ProviderAdapter for AnthropicAdapter {
         }
 
         let conversation_id = String::new();
-        let task_id = "0".to_owned();
-        let message_id = uuid_v4();
+        let task_id = crate::DEFAULT_TASK_ID.to_owned();
+        let message_id = crate::gen_message_id("anthropic");
 
         let byte_stream = resp.bytes_stream();
         let output = async_stream::stream! {
@@ -204,15 +210,6 @@ impl ProviderAdapter for AnthropicAdapter {
     }
 }
 
-fn uuid_v4() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.subsec_nanos())
-        .unwrap_or(0);
-    format!("msg-anthropic-{nanos:010}")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -260,5 +257,96 @@ mod tests {
         assert_eq!(system.len(), 1);
         assert_eq!(non_system.len(), 1);
         assert_eq!(non_system[0].content, "Hello");
+    }
+
+    #[tokio::test]
+    async fn test_stream_happy_path_emits_text_and_finished() {
+        let mut server = mockito::Server::new_async().await;
+        // Anthropic SSE uses "event: …\ndata: …\n\n" double-newline blocks.
+        let sse_body = concat!(
+            "event: content_block_delta\n",
+            "data: {\"type\":\"content_block_delta\",\"index\":0,",
+            "\"delta\":{\"type\":\"text_delta\",\"text\":\"hello\"}}\n\n",
+            "event: message_stop\n",
+            "data: {\"type\":\"message_stop\"}\n\n",
+        );
+        let _mock = server
+            .mock("POST", "/v1/messages")
+            .with_status(200)
+            .with_header("content-type", "text/event-stream")
+            .with_body(sse_body)
+            .create_async()
+            .await;
+
+        let adapter = AnthropicAdapter::with_client(reqwest::Client::new());
+        let config = crate::ProviderConfig {
+            base_url: server.url(),
+            api_key: "test-key".into(),
+            model: "claude-3-5-sonnet-20241022".into(),
+        };
+        let mut stream = adapter
+            .stream(&config, vec![crate::ProviderMessage {
+                role: crate::MessageRole::User,
+                content: "hi".into(),
+            }])
+            .await
+            .expect("stream should open");
+
+        let mut texts = Vec::new();
+        let mut saw_finished = false;
+        while let Some(event) = stream.next().await {
+            match event.expect("no stream error") {
+                ev if matches!(
+                    ev.r#type,
+                    Some(warp_multi_agent_api::response_event::Type::Finished(_))
+                ) => saw_finished = true,
+                ev => {
+                    if let Some(warp_multi_agent_api::response_event::Type::ClientActions(ca)) =
+                        ev.r#type
+                    {
+                        for action in ca.actions {
+                            if let Some(warp_multi_agent_api::client_action::Action::AddMessagesToTask(add)) =
+                                action.action
+                            {
+                                for msg in add.messages {
+                                    if let Some(warp_multi_agent_api::message::Message::AgentOutput(ao)) =
+                                        msg.message
+                                    {
+                                        texts.push(ao.text);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        assert_eq!(texts, vec!["hello"]);
+        assert!(saw_finished, "stream must end with Finished event");
+    }
+
+    #[tokio::test]
+    async fn test_stream_non_2xx_returns_http_error() {
+        let mut server = mockito::Server::new_async().await;
+        let _mock = server
+            .mock("POST", "/v1/messages")
+            .with_status(403)
+            .with_body(r#"{"error":{"type":"permission_error"}}"#)
+            .create_async()
+            .await;
+
+        let adapter = AnthropicAdapter::with_client(reqwest::Client::new());
+        let config = crate::ProviderConfig {
+            base_url: server.url(),
+            api_key: "bad-key".into(),
+            model: "claude-3-5-sonnet-20241022".into(),
+        };
+        let result = adapter.stream(&config, vec![]).await;
+
+        assert!(
+            matches!(result, Err(crate::ProviderError::Http { status: 403, .. })),
+            "expected Http(403) error"
+        );
     }
 }

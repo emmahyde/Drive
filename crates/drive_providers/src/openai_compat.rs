@@ -1,9 +1,3 @@
-/// Generic OpenAI-compatible adapter — covers Ollama and any endpoint that
-/// speaks the OpenAI `/v1/chat/completions` SSE protocol.
-///
-/// Identical wire format to `openai::OpenAiAdapter`; factored out so callers
-/// can select it by name (`"openai-compat"`) and supply an arbitrary base URL
-/// and model name without touching the official OpenAI adapter.
 use async_trait::async_trait;
 
 use crate::error::ProviderError;
@@ -15,12 +9,7 @@ pub struct OpenAiCompatAdapter {
 }
 
 impl OpenAiCompatAdapter {
-    pub fn new() -> Self {
-        Self {
-            inner: OpenAiAdapter::new(),
-        }
-    }
-
+    /// Production constructor — caller must supply an allowlist-enforced client (ADR-0002).
     pub fn with_client(client: reqwest::Client) -> Self {
         Self {
             inner: OpenAiAdapter::with_client(client),
@@ -28,6 +17,17 @@ impl OpenAiCompatAdapter {
     }
 }
 
+// Convenience constructor for unit tests only; not for production use.
+#[cfg(test)]
+impl OpenAiCompatAdapter {
+    pub fn new() -> Self {
+        Self {
+            inner: OpenAiAdapter::new(),
+        }
+    }
+}
+
+#[cfg(test)]
 impl Default for OpenAiCompatAdapter {
     fn default() -> Self {
         Self::new()
