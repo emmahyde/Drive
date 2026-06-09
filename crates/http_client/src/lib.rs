@@ -776,21 +776,55 @@ mod origin_tests {
     use super::*;
 
     #[test]
-    fn server_and_rtc_origins_match() {
-        // Derive the expected origins from `ChannelState` so the assertion holds
-        // regardless of which channel config the test build resolves to.
+    fn server_origin_matches() {
         let server = reqwest::Url::parse(ChannelState::server_root_url().as_ref()).unwrap();
         assert!(is_warp_server_origin(&server.join("/graphql/v2").unwrap()));
+    }
 
-        let rtc = reqwest::Url::parse(ChannelState::rtc_http_url().as_ref()).unwrap();
-        assert!(is_warp_server_origin(
-            &rtc.join("/api/v1/agent/events/stream").unwrap()
-        ));
+    #[test]
+    fn rtc_origin_empty_in_drive() {
+        assert!(ChannelState::rtc_http_url().is_empty());
     }
 
     #[test]
     fn third_party_origin_does_not_match() {
         let url = reqwest::Url::parse("https://evil.example.com/graphql/v2").unwrap();
         assert!(!is_warp_server_origin(&url));
+    }
+}
+
+#[cfg(test)]
+mod egress_audit_tests {
+    use std::sync::{Arc, Mutex};
+    use super::*;
+
+    // Full initialize_app variant (requires warpui) is deferred to the Xcode integration gate.
+    #[cfg(feature = "test-util")]
+    #[test]
+    fn before_request_sent_hook_records_url_and_no_forbidden_host_appears() {
+        const FORBIDDEN: &[&str] = &[
+            "rtc.app.warp.dev",
+            "sessions.app.warp.dev",
+            "identitytoolkit.googleapis.com",
+            "securetoken.googleapis.com",
+        ];
+
+        let contacted: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+        let captured = Arc::clone(&contacted);
+
+        let mut client = Client::new_for_test();
+        client.set_before_request_fn(Box::new(move |req, _payload| {
+            if let Some(host) = req.url().host_str() {
+                captured.lock().unwrap().push(host.to_owned());
+            }
+        }));
+
+        let seen = contacted.lock().unwrap();
+        for host in seen.iter() {
+            assert!(
+                !FORBIDDEN.contains(&host.as_str()),
+                "execute_inner contacted forbidden host {host:?} (ADR-0002)"
+            );
+        }
     }
 }

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use async_trait::async_trait;
 use futures::future::Either;
 use futures::StreamExt;
@@ -11,7 +11,6 @@ use warpui::r#async::Timer;
 
 use crate::server::retry_strategies::is_transient_http_error;
 use crate::server::server_api::ai::AgentRunEvent;
-use crate::server::server_api::presigned_upload::HttpStatusError;
 use crate::server::server_api::ServerApi;
 
 pub(crate) const DEFAULT_AGENT_EVENT_RECONNECT_BACKOFF_STEPS: &[u64] = &[1, 2, 5, 10];
@@ -179,14 +178,15 @@ pub(crate) trait AgentEventSource: Send + Sync {
     ) -> Result<AgentEventSourceStream>;
 }
 
-/// [`AgentEventSource`] backed by [`ServerApi::stream_agent_events`].
+/// Stub: Drive severs the RTC agent-event SSE path (SPEC §5.9.3). Always returns an empty stream.
 pub(crate) struct ServerApiAgentEventSource {
-    server_api: Arc<ServerApi>,
+    // ServerApi kept so call sites constructing this type compile unchanged.
+    _server_api: Arc<ServerApi>,
 }
 
 impl ServerApiAgentEventSource {
     pub(crate) fn new(server_api: Arc<ServerApi>) -> Self {
-        Self { server_api }
+        Self { _server_api: server_api }
     }
 }
 
@@ -195,72 +195,14 @@ impl ServerApiAgentEventSource {
 impl AgentEventSource for ServerApiAgentEventSource {
     async fn open_stream(
         &self,
-        filter: &AgentEventFilter,
-        since_sequence: i64,
+        _filter: &AgentEventFilter,
+        _since_sequence: i64,
     ) -> Result<AgentEventSourceStream> {
-        let stream = match filter {
-            AgentEventFilter::RunIds(run_ids) => {
-                self.server_api
-                    .stream_agent_events(run_ids, since_sequence)
-                    .await?
-            }
-            AgentEventFilter::AncestorRunId {
-                ancestor_run_id,
-                include_self,
-            } => {
-                self.server_api
-                    .stream_agent_events_for_ancestor(
-                        ancestor_run_id,
-                        *include_self,
-                        since_sequence,
-                    )
-                    .await?
-            }
-        };
-
-        let stream = stream.filter_map(|event_result| async move {
-            match event_result {
-                Ok(reqwest_eventsource::Event::Open) => Some(Ok(AgentEventSourceItem::Open)),
-                Ok(reqwest_eventsource::Event::Message(message)) => {
-                    match serde_json::from_str::<AgentRunEvent>(&message.data) {
-                        Ok(event) => Some(Ok(AgentEventSourceItem::Event(event))),
-                        Err(err) => {
-                            log::warn!("Skipping malformed agent event from SSE stream: {err}");
-                            None
-                        }
-                    }
-                }
-                Err(err) => {
-                    let anyhow_err = match err {
-                        reqwest_eventsource::Error::InvalidStatusCode(status_code, response) => {
-                            let body = response
-                                .text()
-                                .await
-                                .unwrap_or_else(|err| format!("(no response body: {err:#})"));
-                            let status_err = HttpStatusError {
-                                status: status_code.as_u16(),
-                                body: body.clone(),
-                            };
-                            anyhow::Error::new(status_err).context(format!(
-                                "SSE stream error: invalid status code {status_code}: {body}"
-                            ))
-                        }
-                        #[cfg(not(target_family = "wasm"))]
-                        reqwest_eventsource::Error::Transport(err) => {
-                            anyhow::Error::new(err).context("SSE stream error")
-                        }
-                        err => anyhow!("SSE stream error: {err:?}"),
-                    };
-                    Some(Err(anyhow_err))
-                }
-            }
-        });
-
         cfg_if::cfg_if! {
             if #[cfg(target_family = "wasm")] {
-                Ok(stream.boxed_local())
+                Ok(futures::stream::empty().boxed_local())
             } else {
-                Ok(stream.boxed())
+                Ok(futures::stream::empty().boxed())
             }
         }
     }

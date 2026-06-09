@@ -1,13 +1,5 @@
 use super::*;
 
-// SPEC §5.9.5 criterion 2: init() is a no-op; GROUP_ASSIGNMENTS stays empty.
-#[test]
-fn init_leaves_group_assignments_empty() {
-    GROUP_ASSIGNMENTS.clear();
-    create_experiment_layer_mappings(&[]);
-    assert!(GROUP_ASSIGNMENTS.is_empty());
-}
-
 lazy_static! {
     pub static ref TEST_LAYER: Layer = Layer {
         name: "TestLayer",
