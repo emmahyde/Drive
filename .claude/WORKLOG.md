@@ -1,5 +1,16 @@
 # WORKLOG — wave1/1.4-phonehome
 
+## 2026-06-09 — Round 5: CI egress-audit gate
+
+**Issue resolved:** `.github/workflows/ci.yml` did not invoke `cargo test -p http_client --features test-util`, silently skipping the `egress_audit_tests` module on every CI run.
+
+**Fix:** Added "Run egress audit tests" step (line ~435 in ci.yml) immediately after "Run doc tests". Runs on all matrix platforms (condition `success() || failure()`). No external auth or dependencies required.
+
+**Verification:** `cargo test -p http_client --features test-util` — 7 passed, 0 failed. `cargo test -p warp_core` — 47 passed, 1 ignored. `cargo test -p warp_features` — 2 passed, 3 ignored (Wave 1.1 + CORE-3768 sentinels, expected).
+
+**Deferred (unchanged):** `app` crate tests deferred to Xcode/Metal integration gate. Wave 2.4 and Wave 1.1 sentinels correctly `#[ignore]`-annotated, fail only under `--ignored`.
+
+
 ## 2026-06-09 — Round 4 defect fixes
 
 **CRITICAL — egress audit test was vacuous:**
