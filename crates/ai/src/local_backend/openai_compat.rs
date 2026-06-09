@@ -1,8 +1,8 @@
 use async_trait::async_trait;
 
-use crate::error::ProviderError;
-use crate::openai::OpenAiAdapter;
-use crate::{ProviderAdapter, ProviderConfig, ProviderMessage, ProviderStream};
+use super::error::ProviderError;
+use super::openai::OpenAiAdapter;
+use super::{ProviderAdapter, ProviderConfig, ProviderMessage, ProviderStream};
 
 pub struct OpenAiCompatAdapter {
     inner: OpenAiAdapter,
@@ -17,7 +17,6 @@ impl OpenAiCompatAdapter {
     }
 }
 
-// Convenience constructor for unit tests only; not for production use.
 #[cfg(test)]
 impl OpenAiCompatAdapter {
     pub fn new() -> Self {

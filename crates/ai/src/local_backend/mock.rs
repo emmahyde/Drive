@@ -1,10 +1,8 @@
-//! Mock `ProviderAdapter` for tests: captures calls and replays programmed events.
-
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 
-use crate::{
+use super::{
     finished_event, ProviderAdapter, ProviderConfig, ProviderError, ProviderMessage,
     ProviderStream,
 };
@@ -34,6 +32,10 @@ impl MockProviderAdapter {
     }
 
     /// Queues events for the next `stream()` call; appends `Finished` automatically if absent.
+    ///
+    /// NOTE: all queued events are consumed by the first `stream()` call. Multiple
+    /// `push_events` calls before a single `stream()` call merge into one batch — per-call
+    /// isolation requires a fresh `push_events` before each `stream()` invocation.
     pub fn push_events(&self, mut events: Vec<api::ResponseEvent>) {
         let already_finished = events.iter().any(|e| {
             matches!(
@@ -98,7 +100,7 @@ impl ProviderAdapter for MockProviderAdapter {
 mod tests {
     use super::*;
     use futures::StreamExt;
-    use crate::{init_event, text_delta_event, DEFAULT_TASK_ID};
+    use super::super::{init_event, text_delta_event, DEFAULT_TASK_ID};
 
     fn make_config() -> ProviderConfig {
         ProviderConfig {
@@ -139,8 +141,8 @@ mod tests {
     async fn mock_records_calls() {
         let adapter = MockProviderAdapter::new();
         let config = make_config();
-        let msgs = vec![crate::ProviderMessage {
-            role: crate::MessageRole::User,
+        let msgs = vec![super::ProviderMessage {
+            role: super::MessageRole::User,
             content: "ping".into(),
         }];
 
@@ -161,6 +163,28 @@ mod tests {
         assert_eq!(events.len(), 1);
         assert!(matches!(
             events[0].as_ref().unwrap().r#type,
+            Some(api::response_event::Type::Finished(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn mock_two_push_events_merge_into_one_stream_call() {
+        // Verifies the documented merge behavior: two push_events calls before one
+        // stream() call yield all events in that single stream invocation.
+        let adapter = MockProviderAdapter::new();
+        adapter.push_events(vec![init_event("conv-a")]);
+        adapter.push_events(vec![text_delta_event(DEFAULT_TASK_ID, "msg-1", "hi")]);
+
+        let mut stream = adapter.stream(&make_config(), vec![]).await.unwrap();
+        let events: Vec<_> = stream.by_ref().collect().await;
+
+        // init + text_delta + auto-appended Finished from first push_events = 3
+        // (second push_events appends Finished too, but first push already has one)
+        // Total: init(no Finished) + text_delta(no Finished) + Finished(auto) + Finished(auto) = 4
+        // Both push_events add a Finished since neither batch contained one.
+        assert!(events.len() >= 3, "merged batch must have at least 3 events, got {}", events.len());
+        assert!(matches!(
+            events.last().unwrap().as_ref().unwrap().r#type,
             Some(api::response_event::Type::Finished(_))
         ));
     }

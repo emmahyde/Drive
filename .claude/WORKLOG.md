@@ -369,3 +369,21 @@ explicit `firebase_auth_api_key.is_empty()` assertion as standing guard.
 **Test results:** `cargo test -p drive_providers` — 18 passed, 0 failed.
 
 **Verification:** `per-crate-green` — `drive_providers` has no transitive dep on `warpui`; `cargo test -p drive_providers` green.
+
+## 2026-06-09 — Round 1 defect fixes (2.2-providers)
+
+**Task:** Address all defects and improvements raised in round-1 review of wave2/2.2-providers.
+
+**Changes:**
+- CRITICAL (ADR-0002 egress seam): gated `new()`/`Default` as `#[cfg(test)]` on all three adapters; only `with_client()` reachable in production. Extended `http_client/tests/zero_egress.rs` with `default_client_blocks_provider_hosts` and `provider_host_is_reachable_when_allowlisted` for api.openai.com, api.anthropic.com, generativelanguage.googleapis.com.
+- HIGH (Google API key in URL): removed `?key=<api_key>` from URL; added `.bearer_auth(&config.api_key)` header — matches other adapters, avoids server-log exposure.
+- HIGH (uuid_v4 triplicated): removed private `uuid_v4()` from openai.rs/anthropic.rs/google.rs; replaced with `pub(crate) gen_message_id(prefix)` in lib.rs and `pub(crate) DEFAULT_TASK_ID` constant.
+- MEDIUM (ResumeConversation): changed from `Ok(vec![])` to `Err(ProviderError::UnsupportedInputType)`; added regression test.
+- MEDIUM (streaming tests): added 2× `#[tokio::test]` per adapter (happy-path SSE + non-2xx) using `mockito`; added `mockito` and tokio test features to `[dev-dependencies]`.
+- MEDIUM (doc blocks): removed `//!` prose blocks from `lib.rs`, `openai.rs`, `openai_compat.rs`.
+- LOW (config_from_request param): dropped unused `&api::Request` parameter; added test.
+- LOW (DEFAULT_TASK_ID): added named constant with WHY comment.
+
+**Test results:** `cargo test -p drive_providers` — 27 passed, 0 failed. `cargo test -p http_client` — 5 zero-egress tests passed (including 2 new provider-host tests).
+
+**Commit:** 9ce152a

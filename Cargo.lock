@@ -319,6 +319,7 @@ dependencies = [
  "arborium",
  "async-channel",
  "async-fs",
+ "async-stream",
  "async-trait",
  "base16ct",
  "bincode",
@@ -339,6 +340,7 @@ dependencies = [
  "lazy_static",
  "line-span",
  "log",
+ "mockito",
  "nix 0.26.4",
  "notify-debouncer-full",
  "persistence",
@@ -347,6 +349,7 @@ dependencies = [
  "rayon",
  "regex",
  "repo_metadata",
+ "reqwest",
  "rmcp",
  "sentry",
  "serde",
@@ -4408,26 +4411,6 @@ checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
 name = "dpi"
 version = "0.1.1"
 source = "git+https://github.com/warpdotdev/winit.git?rev=a4e0ecb5f9626ccac9445a73dc28354b52423abc#a4e0ecb5f9626ccac9445a73dc28354b52423abc"
-
-[[package]]
-name = "drive_providers"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "async-stream",
- "async-trait",
- "base64 0.22.1",
- "futures",
- "log",
- "mockito",
- "prost",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror 2.0.17",
- "tokio",
- "warp_multi_agent_api",
-]
 
 [[package]]
 name = "dsl_auto_type"

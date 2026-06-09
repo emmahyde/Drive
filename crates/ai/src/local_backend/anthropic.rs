@@ -2,9 +2,9 @@ use async_trait::async_trait;
 use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 
-use crate::error::ProviderError;
-use crate::{MessageRole, ProviderAdapter, ProviderConfig, ProviderMessage, ProviderStream};
-use crate::{finished_event, init_event, text_delta_event};
+use super::error::ProviderError;
+use super::{MessageRole, ProviderAdapter, ProviderConfig, ProviderMessage, ProviderStream};
+use super::{finished_event, init_event, text_delta_event};
 
 pub struct AnthropicAdapter {
     client: reqwest::Client,
@@ -17,7 +17,6 @@ impl AnthropicAdapter {
     }
 }
 
-// Convenience constructor for unit tests only; not for production use.
 #[cfg(test)]
 impl AnthropicAdapter {
     pub fn new() -> Self {
@@ -159,8 +158,8 @@ impl ProviderAdapter for AnthropicAdapter {
         }
 
         let conversation_id = String::new();
-        let task_id = crate::DEFAULT_TASK_ID.to_owned();
-        let message_id = crate::gen_message_id("anthropic");
+        let task_id = super::DEFAULT_TASK_ID.to_owned();
+        let message_id = super::gen_message_id("anthropic");
 
         let byte_stream = resp.bytes_stream();
         let output = async_stream::stream! {
@@ -207,6 +206,8 @@ impl ProviderAdapter for AnthropicAdapter {
                     }
                 }
             }
+            // Anthropic's double-newline block framing means a trailing partial
+            // block without "\n\n" is genuinely incomplete — no flush needed here.
 
             yield Ok(finished_event());
         };
@@ -267,7 +268,6 @@ mod tests {
     #[tokio::test]
     async fn test_stream_happy_path_emits_text_and_finished() {
         let mut server = mockito::Server::new_async().await;
-        // Anthropic SSE uses "event: …\ndata: …\n\n" double-newline blocks.
         let sse_body = concat!(
             "event: content_block_delta\n",
             "data: {\"type\":\"content_block_delta\",\"index\":0,",
@@ -284,15 +284,15 @@ mod tests {
             .await;
 
         let adapter = AnthropicAdapter::with_client(reqwest::Client::new());
-        let config = crate::ProviderConfig {
+        let config = super::ProviderConfig {
             base_url: server.url(),
             api_key: "test-key".into(),
             model: "claude-3-5-sonnet-20241022".into(),
             max_tokens: None,
         };
         let mut stream = adapter
-            .stream(&config, vec![crate::ProviderMessage {
-                role: crate::MessageRole::User,
+            .stream(&config, vec![super::ProviderMessage {
+                role: super::MessageRole::User,
                 content: "hi".into(),
             }])
             .await
@@ -343,7 +343,7 @@ mod tests {
             .await;
 
         let adapter = AnthropicAdapter::with_client(reqwest::Client::new());
-        let config = crate::ProviderConfig {
+        let config = super::ProviderConfig {
             base_url: server.url(),
             api_key: "bad-key".into(),
             model: "claude-3-5-sonnet-20241022".into(),
@@ -352,7 +352,7 @@ mod tests {
         let result = adapter.stream(&config, vec![]).await;
 
         assert!(
-            matches!(result, Err(crate::ProviderError::Http { status: 403, .. })),
+            matches!(result, Err(super::ProviderError::Http { status: 403, .. })),
             "expected Http(403) error"
         );
     }

@@ -395,4 +395,96 @@ mod tests {
         let cfg = config_from_request("https://example.com", "key", "model");
         assert!(cfg.max_tokens.is_none(), "max_tokens should default to None");
     }
+
+    #[test]
+    fn test_assistant_messages_from_task_context_empty_request() {
+        let request = api::Request::default();
+        let msgs = assistant_messages_from_task_context(&request);
+        assert!(msgs.is_empty(), "no task_context should yield empty vec");
+    }
+
+    #[test]
+    fn test_assistant_messages_from_task_context_agent_output_and_user_query() {
+        use api::message::{AgentOutput, Message, UserQuery};
+
+        let task = api::Task {
+            messages: vec![
+                api::Message {
+                    id: "m1".into(),
+                    task_id: "t1".into(),
+                    message: Some(Message::AgentOutput(AgentOutput {
+                        text: "assistant reply".into(),
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                },
+                api::Message {
+                    id: "m2".into(),
+                    task_id: "t1".into(),
+                    message: Some(Message::UserQuery(UserQuery {
+                        query: "user follow-up".into(),
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+
+        let request = api::Request {
+            task_context: Some(api::request::TaskContext {
+                tasks: vec![task],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        let msgs = assistant_messages_from_task_context(&request);
+        assert_eq!(msgs.len(), 2);
+        assert_eq!(msgs[0].role, MessageRole::Assistant);
+        assert_eq!(msgs[0].content, "assistant reply");
+        assert_eq!(msgs[1].role, MessageRole::User);
+        assert_eq!(msgs[1].content, "user follow-up");
+    }
+
+    #[test]
+    fn test_assistant_messages_from_task_context_skips_empty_text() {
+        use api::message::{AgentOutput, Message};
+
+        let task = api::Task {
+            messages: vec![
+                api::Message {
+                    id: "m1".into(),
+                    task_id: "t1".into(),
+                    message: Some(Message::AgentOutput(AgentOutput {
+                        text: String::new(),
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                },
+                api::Message {
+                    id: "m2".into(),
+                    task_id: "t1".into(),
+                    message: Some(Message::AgentOutput(AgentOutput {
+                        text: "non-empty".into(),
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+
+        let request = api::Request {
+            task_context: Some(api::request::TaskContext {
+                tasks: vec![task],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        let msgs = assistant_messages_from_task_context(&request);
+        assert_eq!(msgs.len(), 1);
+        assert_eq!(msgs[0].content, "non-empty");
+    }
 }

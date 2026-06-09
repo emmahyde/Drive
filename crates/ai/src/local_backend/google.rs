@@ -2,9 +2,9 @@ use async_trait::async_trait;
 use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 
-use crate::error::ProviderError;
-use crate::{MessageRole, ProviderAdapter, ProviderConfig, ProviderMessage, ProviderStream};
-use crate::{finished_event, init_event, text_delta_event};
+use super::error::ProviderError;
+use super::{MessageRole, ProviderAdapter, ProviderConfig, ProviderMessage, ProviderStream};
+use super::{finished_event, init_event, text_delta_event};
 
 pub struct GoogleAdapter {
     client: reqwest::Client,
@@ -17,7 +17,6 @@ impl GoogleAdapter {
     }
 }
 
-// Convenience constructor for unit tests only; not for production use.
 #[cfg(test)]
 impl GoogleAdapter {
     pub fn new() -> Self {
@@ -144,8 +143,8 @@ impl ProviderAdapter for GoogleAdapter {
         }
 
         let conversation_id = String::new();
-        let task_id = crate::DEFAULT_TASK_ID.to_owned();
-        let message_id = crate::gen_message_id("google");
+        let task_id = super::DEFAULT_TASK_ID.to_owned();
+        let message_id = super::gen_message_id("google");
 
         let byte_stream = resp.bytes_stream();
         let output = async_stream::stream! {
@@ -186,6 +185,26 @@ impl ProviderAdapter for GoogleAdapter {
                         Err(e) => {
                             yield Err(ProviderError::Json(e));
                             return;
+                        }
+                    }
+                }
+            }
+
+            // Flush any residual bytes in buf that arrived without a trailing newline.
+            let line = buf.trim();
+            if !line.is_empty() {
+                if let Some(data) = line.strip_prefix("data: ") {
+                    if let Ok(response) = serde_json::from_str::<GenerateContentResponse>(data) {
+                        let text = response
+                            .candidates
+                            .unwrap_or_default()
+                            .into_iter()
+                            .filter_map(|c| c.content)
+                            .flat_map(|c| c.parts.unwrap_or_default())
+                            .filter_map(|p| p.text)
+                            .collect::<String>();
+                        if !text.is_empty() {
+                            yield Ok(text_delta_event(&task_id, &message_id, &text));
                         }
                     }
                 }
@@ -238,7 +257,6 @@ mod tests {
 
     #[test]
     fn test_api_key_not_in_url() {
-        // Regression: API key must travel as Authorization header, not ?key= query param.
         let base = "https://generativelanguage.googleapis.com";
         let model = "gemini-1.5-pro";
         let url = format!("{}/v1beta/models/{}:streamGenerateContent?alt=sse", base, model);
@@ -263,15 +281,15 @@ mod tests {
             .await;
 
         let adapter = GoogleAdapter::with_client(reqwest::Client::new());
-        let config = crate::ProviderConfig {
+        let config = super::ProviderConfig {
             base_url: server.url(),
             api_key: "test-key".into(),
             model: model.into(),
             max_tokens: None,
         };
         let mut stream = adapter
-            .stream(&config, vec![crate::ProviderMessage {
-                role: crate::MessageRole::User,
+            .stream(&config, vec![super::ProviderMessage {
+                role: super::MessageRole::User,
                 content: "hi".into(),
             }])
             .await
@@ -325,7 +343,7 @@ mod tests {
             .await;
 
         let adapter = GoogleAdapter::with_client(reqwest::Client::new());
-        let config = crate::ProviderConfig {
+        let config = super::ProviderConfig {
             base_url: server.url(),
             api_key: "test-key".into(),
             model: model.into(),
@@ -334,8 +352,59 @@ mod tests {
         let result = adapter.stream(&config, vec![]).await;
 
         assert!(
-            matches!(result, Err(crate::ProviderError::Http { status: 429, .. })),
+            matches!(result, Err(super::ProviderError::Http { status: 429, .. })),
             "expected Http(429) error"
         );
+    }
+
+    #[tokio::test]
+    async fn test_stream_residual_bytes_without_trailing_newline() {
+        let mut server = mockito::Server::new_async().await;
+        let model = "gemini-1.5-pro";
+        let path = format!("/v1beta/models/{}:streamGenerateContent", model);
+        // Body ends without a trailing newline — residual flush path.
+        let sse_body = "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"tail\"}],\"role\":\"model\"}}]}";
+        let _mock = server
+            .mock("POST", path.as_str())
+            .match_query(mockito::Matcher::Any)
+            .with_status(200)
+            .with_header("content-type", "text/event-stream")
+            .with_body(sse_body)
+            .create_async()
+            .await;
+
+        let adapter = GoogleAdapter::with_client(reqwest::Client::new());
+        let config = super::ProviderConfig {
+            base_url: server.url(),
+            api_key: "key".into(),
+            model: model.into(),
+            max_tokens: None,
+        };
+        let mut stream = adapter
+            .stream(&config, vec![super::ProviderMessage {
+                role: super::MessageRole::User,
+                content: "hi".into(),
+            }])
+            .await
+            .expect("stream should open");
+
+        let mut texts = Vec::new();
+        while let Some(ev) = stream.next().await {
+            if let Ok(e) = ev {
+                if let Some(warp_multi_agent_api::response_event::Type::ClientActions(ca)) = e.r#type {
+                    for action in ca.actions {
+                        if let Some(warp_multi_agent_api::client_action::Action::AddMessagesToTask(add)) = action.action {
+                            for msg in add.messages {
+                                if let Some(warp_multi_agent_api::message::Message::AgentOutput(ao)) = msg.message {
+                                    texts.push(ao.text);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        assert_eq!(texts, vec!["tail"], "residual bytes must not be silently dropped");
     }
 }
