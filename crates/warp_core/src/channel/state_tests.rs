@@ -48,6 +48,15 @@ fn egress_audit_wave1_stripped_hosts_absent_from_production_config() {
 }
 
 #[test]
+#[ignore = "Wave 2.4: server_root_url must be emptied when Warp-cloud GraphQL is removed"]
+fn server_root_url_empty_after_wave_2_4() {
+    assert!(
+        WarpServerConfig::production().server_root_url.is_empty(),
+        "server_root_url still points to app.warp.dev — remove it in Wave 2.4 (ADR-0002)"
+    );
+}
+
+#[test]
 fn channel_state_session_sharing_url_is_none() {
     assert!(ChannelState::session_sharing_server_url().is_none());
 }

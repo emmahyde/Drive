@@ -169,12 +169,7 @@ fn test_create_experiment_layer_mappings() {
 #[test]
 fn test_init_leaves_group_assignments_empty() {
     GROUP_ASSIGNMENTS.clear();
-    // Dangling pointer is safe: stub body is `{}` — ctx is never read (SPEC §5.9.1).
-    let ptr: *mut warpui::AppContext = std::ptr::NonNull::dangling().as_ptr();
-    // SAFETY: init() is `pub fn init(_ctx: &mut AppContext) {}` — the body
-    // never reads or writes through the pointer.
-    #[allow(deref_nullptr)]
-    init(unsafe { &mut *ptr });
+    init_impl();
     assert!(
         GROUP_ASSIGNMENTS.is_empty(),
         "init() must not populate GROUP_ASSIGNMENTS (SPEC §5.9.5 criterion 2)"

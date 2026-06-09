@@ -328,7 +328,11 @@ fn set_user_overrides(ctx: &mut AppContext) {
 }
 
 /// No-op: A/B framework is disabled in Drive (SPEC §5.9.1).
-pub fn init(_ctx: &mut AppContext) {}
+pub fn init(_ctx: &mut AppContext) {
+    init_impl();
+}
+
+fn init_impl() {}
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]

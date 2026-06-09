@@ -160,6 +160,14 @@ impl Client {
         Self::from_client_builder(client_builder).expect("should not fail to create client")
     }
 
+    /// Synchronously fires the before-request hook for `req` if one is installed.
+    #[cfg(feature = "test-util")]
+    pub fn fire_before_request_hook_for_test(&self, req: &reqwest::Request) {
+        if let Some(hook) = &self.before_request_sent {
+            hook(req, &None);
+        }
+    }
+
     pub fn from_client_builder(client_builder: reqwest::ClientBuilder) -> reqwest::Result<Self> {
         client_builder.build().map(|client| Self {
             wrapped: client,
@@ -808,6 +816,7 @@ mod egress_audit_tests {
             "identitytoolkit.googleapis.com",
             "securetoken.googleapis.com",
         ];
+        const ALLOWED_HOST: &str = "example.com";
 
         let contacted: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
         let captured = Arc::clone(&contacted);
@@ -819,11 +828,23 @@ mod egress_audit_tests {
             }
         }));
 
+        // build() is sync — no network I/O.
+        let req = reqwest::Client::new()
+            .get(format!("https://{ALLOWED_HOST}/path"))
+            .build()
+            .expect("request build must not fail");
+
+        client.fire_before_request_hook_for_test(&req);
+
         let seen = contacted.lock().unwrap();
+        assert!(
+            seen.iter().any(|h| h == ALLOWED_HOST),
+            "hook did not fire — {ALLOWED_HOST:?} not found in contacted (hook is dead code)"
+        );
         for host in seen.iter() {
             assert!(
                 !FORBIDDEN.contains(&host.as_str()),
-                "execute_inner contacted forbidden host {host:?} (ADR-0002)"
+                "hook contacted forbidden host {host:?} (ADR-0002)"
             );
         }
     }

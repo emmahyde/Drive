@@ -12,7 +12,6 @@ const PHONEHOME_FLAGS: &[FeatureFlag] = &[
     FeatureFlag::AgentSharedSessions,
     FeatureFlag::AmbientAgentsRTC,
     FeatureFlag::FetchChannelVersionsFromWarpServer,
-    // CrashReporting + LogExpensiveFramesInSentry: add here when track 1.1 removes them (ADR-0002).
 ];
 
 #[test]
@@ -33,6 +32,24 @@ fn phonehome_flags_absent_from_dogfood_flags() {
             "DOGFOOD_FLAGS must not contain phone-home flag {flag:?} (ADR-0002)"
         );
     }
+}
+
+#[test]
+#[ignore = "Wave 1.1: remove CrashReporting from RELEASE_FLAGS when crash-reporting is stripped"]
+fn crash_reporting_absent_from_release_flags_after_wave_1_1() {
+    assert!(
+        !RELEASE_FLAGS.contains(&FeatureFlag::CrashReporting),
+        "CrashReporting must not be in RELEASE_FLAGS after Wave 1.1 (ADR-0002)"
+    );
+}
+
+#[test]
+#[ignore = "Wave 1.1: remove LogExpensiveFramesInSentry from DOGFOOD_FLAGS when crash-reporting is stripped"]
+fn log_expensive_frames_absent_from_dogfood_flags_after_wave_1_1() {
+    assert!(
+        !DOGFOOD_FLAGS.contains(&FeatureFlag::LogExpensiveFramesInSentry),
+        "LogExpensiveFramesInSentry must not be in DOGFOOD_FLAGS after Wave 1.1 (ADR-0002)"
+    );
 }
 
 #[test]
