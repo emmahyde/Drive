@@ -1,5 +1,55 @@
 # WORKLOG — warp-clone
 
+## 2026-06-09 (wave-2-completion plan)
+
+### Task: write docs/plans/wave-2-completion.md
+
+Explored codebase before writing:
+- `grep -rn 'ServerApiProvider' app/src/` — 40+ sites; verified all accessor call-site locations and test stubs.
+- `grep -rn 'Arc<ServerApi>' app/src/` — 14 structs hold `Arc<ServerApi>` directly: workspace/view.rs:982, pane_group/mod.rs:864/969, terminal/view.rs:2517, auth_manager.rs:92, changelog_model.rs:21, root_view.rs:1612, autoupdate (dead), ai/agent_sdk/driver/attachments.rs:36, ai/get_relevant_files/remote_search/native.rs:129.
+- Verified graphql imports in non-graphql crates: root_view.rs:22, cloud_object/mod.rs:15-16, auth/auth_manager.rs:12, workspace/view/billing modals, terminal/buy_credits_banner.rs, crates/ai/src/index/full_source_code_embedding/mod.rs.
+- Confirmed managed_secrets is fully gone (no references in app/src/).
+- Confirmed `local_impl.rs` exists and is implemented (AppToolDispatcher, generate_multi_agent_output_local, run_tool_loop wiring).
+- Confirmed `http_server` usage: app/src/lib.rs:2012 only.
+- Confirmed `firebase` is dev-dep only (app/Cargo.toml:412).
+- Confirmed remote_server crate exists; managed_secrets crate absent from workspace.
+
+**File created:** `docs/plans/wave-2-completion.md`
+
+---
+
+## 2026-06-09 (wave-4-budgets plan)
+
+### Task: write docs/plans/wave-4-budgets.md
+
+**Governing:** ADR-0014, ADR-0011, ADR-0009, SPEC §5.2, architecture-map §6, ROADMAP Wave 4.
+
+**Key calls made in the plan:**
+- Token flow: `StreamFinished.token_usage` field (currently `vec![]` per `local_backend/mod.rs:211`) is the accounting carrier; controller already reads it at `controller.rs:2918`.
+- Enforcement point: between turns in `tool_loop.rs:301–303`, after tool results assembled and before next `backend.stream_request()`.
+- Proxy decision: recommend Option A (base-url override proxy) conditional on verify-at-implementation; explicit Option B (usage-parsing) fallback per ADR-0014.
+
+**File written:** `docs/plans/wave-4-budgets.md`
+
+---
+
+## 2026-06-09 (wave-3-plan)
+
+### Task: write wave-3-cli-agent-hosting implementation plan
+
+**Completed:** `docs/plans/wave-3-cli-agent-hosting.md`
+
+Key decisions embedded in the plan:
+- Server coupling strips: `create_external_conversation`, `get_transcript_upload_target`, `get_block_snapshot_upload_target`, server URL env injection (`mod.rs:365`).
+- Local envelope store: `~/.drive/transcripts/<agent>/<conversation_id>.json` rather than a new `CloudModel` family.
+- `LocalHarnessSupportClient` replaces `Arc<ServerApi>` in `build_runner`; `Arc<dyn HarnessSupportClient>` is the new parameter type.
+- Surface verification is a task-gated protocol (T5, T6, T7), not an assumed fact.
+- pi (`Harness::Pi`) confirmed absent from `harness_kind()` factory at `mod.rs:231`; net-new on the chassis.
+
+**Files read:** `adr/0009`, `adr/0008`, `adr/0013`, `adr/0014`, `SPEC.md`, `architecture-map.md`, `ROADMAP.md`, all files under `app/src/ai/agent_sdk/driver/harness/` (claude_code.rs, codex.rs, gemini.rs, claude_transcript.rs, codex_transcript.rs, mod.rs), `app/src/server/server_api/harness_support.rs`.
+
+---
+
 ## 2026-06-09
 
 ### Task: flesh docs for 2.3-stream-toolloop — close six spec gaps
@@ -663,3 +713,20 @@ explicit `firebase_auth_api_key.is_empty()` assertion as standing guard.
 ## 2026-06-09 — ADR-0015 Linux thread deferred; 0015 Accepted
 - User decision: no Linux support needed now. ADR-0015 → Accepted; the secure_storage Linux/Windows fallback audit is deferred to whichever wave picks up the Linux target (not a Wave 2.5 precondition).
 - Reconciled: ADR index (added missing 0015 row), SPEC §5.6 header + §11.3 open question, completion-report grill note. Zero Needs-grill ADRs remain.
+
+## 2026-06-09 — wave-3-agent-assets plan written
+
+**Completed:** `docs/plans/wave-3-agent-assets.md`
+
+Key calls:
+- `SKILL_PROVIDER_DEFINITIONS` (`crates/ai/src/skills/skill_provider.rs:104`) covers ten providers including `~/.claude/skills/` and `~/.codex/skills/`; skills across all roots are already discovered and watched. The real gap is non-skill assets (rules from `~/.claude/CLAUDE.md`, commands from `~/.claude/commands/`, Codex prompts) and the manager UI + write path.
+- `AssetRegistry` (new A1 singleton) wraps `SkillManager` for skills and owns watchers for rules/commands/prompts; does not duplicate skill storage.
+- Claude command and Codex prompt formats marked verify-at-implementation; on-disk agent definition files deferred from v1 scope.
+- Write path targets `~/.agents/` sub-dirs; cross-track path agreement with 3.1 (CLI-agent hosting) required before landing A7.
+
+**Files read:** `adr/0010`, `adr/0013`, `SPEC.md §5.5`, `architecture-map.md §6+§9`, `ROADMAP.md`, `skill_manager.rs`, `skill_provider.rs`, `file_watchers/skill_watcher.rs`, `global_skills.rs`, `global_skills_tests.rs`, `warp_managed_paths_watcher.rs`, `metadata_project_rules.rs`, `facts/view/rule.rs`, `agent_sdk/agent_config.rs`, `agent_sdk/profiles.rs`, `cloud_object_models/cloud_agent_config.rs`, `drive/mod.rs`, `drive/index.rs`.
+
+## 2026-06-09 — docs/plans/ suite: complete implementation plans for all remaining work
+- Wrote 6 wave plans + README (~2,650 lines) covering every remaining ROADMAP item: integration-verification debt + 2.4 network gut, 3.1–3.4, 4.1–4.3, 5.x parity. Audience: next agent on an Xcode-equipped machine (full builds/GUI finally possible).
+- Pre-plan state verification: 2.4 confirmed NOT done (graphql/http_server/websocket/firebase/warp_server_auth/cloud_object_client/remote_server all still wired in app/Cargo.toml; ServerApiProvider still constructed in lib.rs).
+- Six parallel authoring agents grounded every plan in re-verified file:line anchors; adversarial critic review (8 findings: 2 blockers, 4 majors) → all fixed by the authoring agents. Notables: track-3.3 duplication removed from cli plan; rmcp capability builders are feature-gated off → direct struct literals; QuotaLimit variant verified to exist (critic retracted); http_server has no local_control dependent (cargo tree verified).
