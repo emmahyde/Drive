@@ -252,7 +252,14 @@ impl AuthClient for AuthClientImpl {
         let new_credentials = match new_credentials {
             Credentials::ApiKey { key, .. } => Credentials::ApiKey {
                 key,
-                owner_type: user_output.api_key_owner_type,
+                owner_type: user_output.api_key_owner_type.map(|t| {
+                    use warp_graphql::object_permissions::OwnerType as GqlOwnerType;
+                    use warp_server_auth::credentials::OwnerType;
+                    match t {
+                        GqlOwnerType::Team => OwnerType::Team,
+                        GqlOwnerType::User => OwnerType::User,
+                    }
+                }),
             },
             other => other,
         };
