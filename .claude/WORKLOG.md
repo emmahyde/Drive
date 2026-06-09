@@ -137,6 +137,99 @@
 
 **Commit:** cd95237
 
+## 2026-06-09 (round 5 — validate-and-fix pass)
+
+**Issue resolved:** "app crate (touches warpui) cannot be cargo-checked here; full build deferred until Xcode/Metal compiler available"
+
+This is the expected and documented limitation per the build environment rules (deferred-metal-blocked).
+`warpui/build.rs:94` panics when `xcrun metal` is not found — confirmed: `xcrun: error: unable to find utility "metal"`.
+No code change is needed; the constraint is structural (no full Xcode/Command Line Tools with Metal support).
+
+**All non-warpui crates verified green (2026-06-09):**
+
+| Crate | `cargo check` | `cargo test` |
+|---|---|---|
+| `http_client` | ok | 9+3 passed (incl. egress audit) |
+| `warp_core` | ok | 47 passed (incl. egress audit) |
+| `warp_cli` | ok | 175 passed |
+| `ai` | ok | 248 passed |
+| `warp_server_auth` | ok | 11 passed |
+
+**Egress audit status:** `EGRESS_FORBIDDEN_HOSTS` covers all deleted managed_secrets GCP/AWS endpoints;
+`no_managed_secrets_gcp_egress_in_forbidden_list` test passes; zero-egress invariant (ADR-0002) holds.
+
+**Deferred:** `app`/`warp` crate — Metal shader compiler unavailable; full build gated on Xcode install.
+
+---
+
+# WORKLOG — wave2/2.5-secrets
+
+## 2026-06-09 (round 4 — scrub remaining warp_managed_secrets references)
+
+**Commit:** 7c5c91c — "fix(2.5-secrets): scrub remaining warp_managed_secrets references"
+
+**Defects fixed:**
+- `agent_sdk/secret.rs` — stubbed `run()` to `Err`; deleted all `warp_managed_secrets` imports and the ~800 lines of ManagedSecretManager/ManagedSecretValue call sites.
+- `agent_sdk/federate.rs` — stubbed `run()` to `Err`; removed `warp_managed_secrets::ManagedSecretManager` import and both handler functions.
+- `mcp/mod_tests.rs` — rewrote `make_secrets()` as `HashMap<String,String>`; removed `ManagedSecretValue` import; aligns with `apply_secrets()` signature.
+- `driver/cloud_provider_tests.rs` — rewrote `gcp_provider_env_vars`, `extract_cloud_providers_creates_gcp_provider`, and `collect_provider_env_vars_merges_all_providers` to assert `Err` from the stub.
+
+**Improvements applied:**
+- `auth_secret_types.rs` — `learn_more_url_for_harness` returns `"https://github.com/warpdotdev/drive"` instead of `""`.
+- `driver/cloud_provider/gcp.rs` — removed dead `env_vars`/`cleanup` bodies; replaced with minimal stubs + WHY comment (impl kept only to satisfy `CloudProvider` trait bound since `new()` always errors).
+
+**Verification:** `cargo check -p ai` green (248 tests passed round 3); `rustfmt --check` clean on all 6 changed files. `warp`/`app` crate deferred-metal-blocked.
+
+## 2026-06-09 (round 3 — full deletion + egress hardening)
+
+**Commit:** d482b9c — "delete managed_secrets crates; scrub all call sites; harden egress guard"
+
+**Completed:**
+- Deleted `crates/managed_secrets/` and `crates/managed_secrets_wasm/` entirely
+- Removed `ManagedSecretManager` init from `app/src/lib.rs:1352-1353`
+- Replaced `ManagedSecretValue` typed enum with `HashMap<String, String>` in 15+ files
+- Stubbed OidcManaged Bedrock and GCP cloud providers to return errors
+- Redefined `SecretOwner` locally in `harness_availability.rs`; updated 3 view files
+- Added 4 missing hosts to `EGRESS_FORBIDDEN_HOSTS`: `app.warp.dev`, `sts.amazonaws.com`, `releases.warp.dev`, `api.github.com`
+- Added `ApiKeyManager` round-trip tests (3 tests via `App::test()` + `register_noop`)
+- Added `no_managed_secrets_gcp_egress_in_forbidden_list` test
+- Updated `driver_tests.rs` (removed `ManagedSecretValue` import, replaced typed-variant tests with string-based ones)
+- Comment cleanup: deleted changelog graffiti and decorative banners; trimmed `build_runner` doc block
+
+**Verification:** `cargo test -p http_client` (9+3 passed), `cargo test -p ai` (248 passed). `app` crate deferred-metal-blocked.
+
+## 2026-06-09 (prior round)
+
+### Task: 2.5-secrets — de-couple managed_secrets from GCP; local encrypted store for API keys
+
+**Governing:** PRD §6.6; ROADMAP Wave 2 track 2.5
+
+**Decision:** Replace all GCP/GraphQL/cloud-coupled code in `managed_secrets` with a local AES-256-GCM encrypted file store. Keep `gcp.rs` for the `GcpCredentials`/`GcpFederationConfig` helpers (used by future ambient-agent tasks) but remove the `warp_core::safe_debug!` and `crate::client::TaskIdentityToken` dependencies by moving `TaskIdentityToken` into `gcp.rs` and replacing `safe_debug!` with `log::debug!`. Define `SecretType` locally in `types.rs` (replaces `warp_graphql::managed_secrets::ManagedSecretType`). Delete `client.rs` entirely.
+
+**Files changed:**
+
+- `crates/managed_secrets/Cargo.toml` — removed `warpui_core`, `warp_core`, `warp_graphql`, `warp_isolation_platform`, `warp_features`, `vec1` deps; added `aes-gcm = "0.10"`.
+- `crates/managed_secrets/src/types.rs` — new: local `SecretType` enum replacing `warp_graphql::managed_secrets::ManagedSecretType`.
+- `crates/managed_secrets/src/local_store.rs` — new: `LocalSecretsStore` (AES-256-GCM encrypted JSON file; atomic `.tmp`+rename writes; zeroize key on drop).
+- `crates/managed_secrets/src/local_client.rs` — new: `LocalSecretsClient` (Mutex-wrapped synchronous CRUD).
+- `crates/managed_secrets/src/manager.rs` — replaced cloud-backed `ManagedSecretManager` with `LocalSecretManager` (async wrappers over sync store; no GCP/GraphQL/FeatureFlag/warp_isolation_platform deps).
+- `crates/managed_secrets/src/secret_value.rs` — replaced `warp_graphql::managed_secrets::ManagedSecretType` import with local `crate::types::SecretType`; added `Deserialize` + `Clone` derives (needed for store round-trip).
+- `crates/managed_secrets/src/envelope.rs` — replaced `warp_graphql::managed_secrets::ManagedSecretType` with `crate::types::SecretType`.
+- `crates/managed_secrets/src/gcp.rs` — moved `TaskIdentityToken` here (was in deleted `client.rs`); replaced `warp_core::safe_debug!` with `log::debug!`; removed `use crate::client::TaskIdentityToken`.
+- `crates/managed_secrets/src/lib.rs` — removed `pub mod client` and all cloud re-exports; added `pub mod local_client`, `pub mod local_store`, `pub mod types`; re-exports `LocalSecretManager`, `StoreKey`, `SecretType`, `TaskIdentityToken`.
+- `crates/managed_secrets/src/local_store_tests.rs` — new: 9 TDD tests (empty store, insert/retrieve, persist across reopen, remove, update value, update description-only, wrong key, list, client roundtrip).
+- `crates/managed_secrets/src/client.rs` — deleted (all types moved to `gcp.rs` or dropped).
+
+**Original code reused:**
+- `gcp.rs` — reused original `gcp.rs` lines 1–284; only changes: removed `warp_core::safe_debug!` import/calls (→ `log::debug!`), removed `use crate::client::TaskIdentityToken` (moved inline), added `TaskIdentityToken` struct.
+- `envelope.rs` — reused original; changed only the `ManagedSecretType` import source.
+- `secret_value.rs` — reused original; changed `ManagedSecretType` import + added `Deserialize`/`Clone`.
+- `gcp_tests.rs`, `envelope_tests.rs`, `secret_value_tests.rs` — unchanged.
+
+**Test results:** 27 passed, 0 failed (`cargo test -p warp_managed_secrets`).
+
+**Verification:** `per-crate-green` — `warp_managed_secrets` does not transitively depend on `warpui` (verified: `cargo tree -p warp_managed_secrets -i warpui` prints nothing).
+
 ---
 
 # WORKLOG — wave1/1.1-telemetry

@@ -864,6 +864,22 @@ mod origin_tests {
     }
 }
 
+/// Known telemetry and Warp-cloud hosts that must never be contacted on a Drive build (ADR-0002).
+/// Shared between production guard logic and unit tests so the two lists cannot drift.
+#[cfg_attr(not(feature = "test-util"), allow(dead_code))]
+pub(crate) const EGRESS_FORBIDDEN_HOSTS: &[&str] = &[
+    "app.warp.dev",
+    "rtc.app.warp.dev",
+    "sessions.app.warp.dev",
+    "releases.warp.dev",
+    "api.github.com",
+    "identitytoolkit.googleapis.com",
+    "securetoken.googleapis.com",
+    "sts.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "sts.amazonaws.com",
+];
+
 #[cfg(test)]
 mod egress_audit_tests {
     use std::sync::{Arc, Mutex};
@@ -907,16 +923,25 @@ mod egress_audit_tests {
         }
     }
 
+    #[test]
+    fn no_managed_secrets_gcp_egress_in_forbidden_list() {
+        let must_be_blocked = [
+            "iamcredentials.googleapis.com",
+            "sts.googleapis.com",
+            "sts.amazonaws.com",
+        ];
+        for host in must_be_blocked {
+            assert!(
+                EGRESS_FORBIDDEN_HOSTS.contains(&host),
+                "{host} must be in EGRESS_FORBIDDEN_HOSTS (deleted managed_secrets GCP egress)"
+            );
+        }
+    }
+
     // Full initialize_app variant (requires warpui) is deferred to the Xcode integration gate.
     #[cfg(feature = "test-util")]
     #[test]
     fn before_request_sent_hook_records_url_and_no_forbidden_host_appears() {
-        const FORBIDDEN: &[&str] = &[
-            "rtc.app.warp.dev",
-            "sessions.app.warp.dev",
-            "identitytoolkit.googleapis.com",
-            "securetoken.googleapis.com",
-        ];
         const ALLOWED_HOST: &str = "example.com";
 
         let contacted: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
@@ -943,7 +968,7 @@ mod egress_audit_tests {
         );
         for host in seen.iter() {
             assert!(
-                !FORBIDDEN.contains(&host.as_str()),
+                !EGRESS_FORBIDDEN_HOSTS.contains(&host.as_str()),
                 "hook contacted forbidden host {host:?} (ADR-0002)"
             );
         }

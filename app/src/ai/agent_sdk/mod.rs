@@ -19,13 +19,13 @@ use warp_cli::agent::{
 use warp_cli::api_key::ApiKeyCommand;
 use warp_cli::artifact::ArtifactCommand;
 use warp_cli::environment::{EnvironmentCommand, ImageCommand};
-use warp_cli::federate::FederateCommand;
 use warp_cli::harness_support::{HarnessSupportCommand, ReportArtifactCommand, TaskStatus};
 use warp_cli::integration::IntegrationCommand;
 use warp_cli::mcp::MCPCommand;
 use warp_cli::model::ModelCommand;
 use warp_cli::provider::ProviderCommand;
 use warp_cli::schedule::ScheduleSubcommand;
+use warp_cli::federate::FederateCommand;
 use warp_cli::secret::SecretCommand;
 use warp_cli::share::ShareRequest;
 use warp_cli::task::{MessageCommand, TaskCommand};
@@ -35,7 +35,6 @@ use warp_graphql::object_permissions::OwnerType;
 use warp_isolation_platform::IsolationPlatformError;
 #[cfg(not(target_family = "wasm"))]
 use warp_logging::log_file_path;
-use warp_managed_secrets::ManagedSecretManager;
 use warpui::platform::TerminationMode;
 use warpui::{AppContext, ModelSpawner, SingletonEntity};
 
@@ -82,7 +81,6 @@ mod common;
 mod config_file;
 pub(crate) mod driver;
 mod environment;
-mod federate;
 mod harness_support;
 #[cfg(not(target_family = "wasm"))]
 mod integration;
@@ -97,7 +95,6 @@ mod profiles;
 mod provider;
 pub(crate) mod retry;
 mod schedule;
-mod secret;
 pub(crate) mod setup_observability;
 mod telemetry;
 #[cfg(test)]
@@ -173,18 +170,8 @@ fn dispatch_command(
             }
             schedule::run(ctx, global_options, schedule_cmd)
         }
-        CliCommand::Secret(secret_cmd) => {
-            if !FeatureFlag::WarpManagedSecrets.is_enabled() {
-                return Err(anyhow::anyhow!("invalid value 'secret'"));
-            }
-            secret::run(ctx, global_options, secret_cmd)
-        }
-        CliCommand::Federate(federate_cmd) => {
-            if !FeatureFlag::OzIdentityFederation.is_enabled() {
-                return Err(anyhow::anyhow!("invalid value 'federate'"));
-            }
-            federate::run(ctx, global_options, federate_cmd)
-        }
+        CliCommand::Secret(_) => Err(anyhow::anyhow!("invalid value 'secret'")),
+        CliCommand::Federate(_) => Err(anyhow::anyhow!("invalid value 'federate'"))
         CliCommand::HarnessSupport(args) => {
             if !FeatureFlag::AgentHarness.is_enabled() {
                 return Err(anyhow::anyhow!("invalid value 'harness-support'"));
@@ -1116,22 +1103,20 @@ impl AgentDriverRunner {
         driver_options: &mut AgentDriverOptions,
         task: &mut Task,
     ) -> Result<Option<String>, AgentDriverError> {
-        let (task_secrets, ai_client, server_api) = foreground
+        let (ai_client, server_api) = foreground
             .spawn({
-                let task_id_str = task_id_str.clone();
                 move |_, ctx| {
-                    let task_secrets = ManagedSecretManager::handle(ctx)
-                        .as_ref(ctx)
-                        .get_task_secrets(task_id_str);
                     let ai_client = ServerApiProvider::handle(ctx)
                         .as_ref(ctx)
                         .get_ai_client()
                         .clone();
                     let server_api = ServerApiProvider::handle(ctx).as_ref(ctx).get();
-                    (task_secrets, ai_client, server_api)
+                    (ai_client, server_api)
                 }
             })
             .await?;
+        // Drive has no cloud-managed task secrets
+        let task_secrets = futures::future::ready(Ok::<std::collections::HashMap<String, String>, anyhow::Error>(Default::default()));
 
         let parsed_task_id = match task_id_str.parse() {
             Ok(id) => Some(id),
@@ -1683,13 +1668,13 @@ fn command_to_telemetry_event(command: &CliCommand) -> CliTelemetryEvent {
             Some(ScheduleSubcommand::Update(_)) => CliTelemetryEvent::ScheduleUpdate,
             Some(ScheduleSubcommand::Delete(_)) => CliTelemetryEvent::ScheduleDelete,
         },
-        CliCommand::Secret(secret_cmd) => match secret_cmd {
+        CliCommand::Secret(cmd) => match cmd {
             SecretCommand::Create(_) => CliTelemetryEvent::SecretCreate,
             SecretCommand::Delete(_) => CliTelemetryEvent::SecretDelete,
             SecretCommand::Update(_) => CliTelemetryEvent::SecretUpdate,
             SecretCommand::List(_) => CliTelemetryEvent::SecretList,
         },
-        CliCommand::Federate(federate_cmd) => match federate_cmd {
+        CliCommand::Federate(cmd) => match cmd {
             FederateCommand::IssueToken(_) => CliTelemetryEvent::FederateIssueToken,
             FederateCommand::IssueGcpToken(_) => CliTelemetryEvent::FederateIssueGcpToken,
         },

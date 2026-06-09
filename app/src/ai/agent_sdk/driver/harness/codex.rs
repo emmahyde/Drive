@@ -12,7 +12,6 @@ use serde_json::{Map, Value};
 use tempfile::NamedTempFile;
 use uuid::Uuid;
 use warp_cli::agent::Harness;
-use warp_managed_secrets::ManagedSecretValue;
 use warpui::{ModelHandle, ModelSpawner, SingletonEntity};
 
 use super::super::terminal::{CommandHandle, TerminalDriver};
@@ -115,11 +114,10 @@ impl ThirdPartyHarness for CodexHarness {
         terminal_driver: ModelHandle<TerminalDriver>,
         resume: Option<ResumePayload>,
         resolved_env_vars: &HashMap<OsString, OsString>,
-        resolved_secrets: &HashMap<String, ManagedSecretValue>,
+        resolved_secrets: &HashMap<String, String>,
         resolved_mcp_servers: &HashMap<String, JSONMCPServer>,
         third_party_harness_model_config: Option<&HarnessModelConfig>,
     ) -> Result<Box<dyn HarnessRunner>, AgentDriverError> {
-        // Prepare the environment config files.
         prepare_codex_environment_config(
             working_dir,
             system_prompt,
@@ -509,7 +507,7 @@ fn prepare_codex_environment_config(
     working_dir: &Path,
     system_prompt: Option<&str>,
     resolved_env_vars: &HashMap<OsString, OsString>,
-    resolved_secrets: &HashMap<String, ManagedSecretValue>,
+    resolved_secrets: &HashMap<String, String>,
     resolved_mcp_servers: &HashMap<String, JSONMCPServer>,
     third_party_harness_model_config: Option<&HarnessModelConfig>,
 ) -> Result<()> {
@@ -524,10 +522,8 @@ fn prepare_codex_environment_config(
         None => log::info!("No OPENAI_API_KEY available; skipping Codex auth.json seed"),
     }
 
-    // Resolve the base URL directly from the typed OpenAI secret. This avoids
-    // leaking base_url into the child process environment and ensures we only
-    // apply it when the typed secret is the active API key source.
-    let openai_base_url = resolve_openai_base_url_from_secret(resolved_secrets, resolved_env_vars);
+    // Managed typed secrets not supported (SPEC §5.6); base URL comes from ApiKeyManager.
+    let openai_base_url: Option<String> = None;
 
     prepare_codex_config_toml(
         &codex_dir.join(CODEX_CONFIG_TOML_FILE_NAME),
@@ -646,39 +642,6 @@ fn resolve_openai_api_key(resolved_env_vars: &HashMap<OsString, OsString>) -> Op
         .map(|s| s.trim().to_owned())
         .filter(|s| !s.is_empty())
 }
-
-/// Returns the OpenAI base URL from the typed secret, if applicable.
-///
-/// The base URL is only used when the typed `OpenaiApiKey` secret is the active
-/// source of `OPENAI_API_KEY`. If a worker-injected process env already provides
-/// the API key, the typed-secret base URL is not applied (the worker controls
-/// both the key and endpoint).
-fn resolve_openai_base_url_from_secret(
-    secrets: &HashMap<String, ManagedSecretValue>,
-    resolved_env_vars: &HashMap<OsString, OsString>,
-) -> Option<String> {
-    // If the worker already injected an API key, the typed secret lost
-    // precedence — do not apply its base URL.
-    if std::env::var(OPENAI_API_KEY_ENV)
-        .ok()
-        .is_some_and(|v| !v.trim().is_empty())
-    {
-        return None;
-    }
-
-    // Only apply when the resolved env vars actually contain OPENAI_API_KEY
-    // from the typed secret (i.e. the secret was not skipped).
-    resolved_env_vars.get(OsStr::new(OPENAI_API_KEY_ENV))?;
-
-    secrets.values().find_map(|secret| match secret {
-        ManagedSecretValue::OpenaiApiKey { base_url, .. } => base_url
-            .as_ref()
-            .map(|s| s.trim().to_owned())
-            .filter(|s| !s.is_empty()),
-        _ => None,
-    })
-}
-
 /// Edit `~/.codex/config.toml` via `toml_edit` to seed the harness defaults
 /// while preserving anything that might already exist there. We handle:
 /// - project trust: for a working dir and all of its git repo subdirectories,

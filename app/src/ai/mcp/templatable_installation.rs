@@ -6,7 +6,6 @@ use lazy_static::lazy_static;
 use serde::{Deserialize, Serialize};
 use siphasher::sip::SipHasher;
 use uuid::Uuid;
-use warp_managed_secrets::ManagedSecretValue;
 
 use crate::ai::mcp::{TemplatableMCPServer, TemplateVariable};
 
@@ -102,26 +101,7 @@ impl TemplatableMCPServerInstallation {
     /// Precedence for each template variable:
     /// 1. Explicit reference: if the current value contains `{{secret_name}}`
     ///    placeholders, they are rendered against the secrets map. Any other
-    ///    secrets that happen to share the variable's key name are ignored.
-    /// 2. Implicit key-name match: if the current value has no `{{...}}`
-    ///    placeholders but a secret exists whose name equals the variable key,
-    ///    that secret's value is inserted.
-    ///
-    /// Variables with no matching explicit refs and no matching secret are left
-    /// unchanged.
-    pub fn apply_secrets(&mut self, secrets: &HashMap<String, ManagedSecretValue>) {
-        let secret_strings: HashMap<String, String> = secrets
-            .iter()
-            .filter_map(|(k, v)| {
-                let ManagedSecretValue::RawValue { value } = v else {
-                    return None;
-                };
-                Some((k.clone(), value.clone()))
-            })
-            .collect();
-
-        // Access templatable_mcp_server directly instead of using template_variables() to allow mutating
-        // variable_values while borrowing the template.
+    pub fn apply_secrets(&mut self, secrets: &HashMap<String, String>) {
         for variable in self.templatable_mcp_server.template.variables.iter() {
             let has_explicit_refs = self
                 .variable_values
@@ -130,7 +110,7 @@ impl TemplatableMCPServerInstallation {
 
             if has_explicit_refs {
                 let rendered =
-                    render_template(&self.variable_values[&variable.key].value, &secret_strings);
+                    render_template(&self.variable_values[&variable.key].value, secrets);
                 self.variable_values.insert(
                     variable.key.clone(),
                     VariableValue {
@@ -138,11 +118,7 @@ impl TemplatableMCPServerInstallation {
                         value: rendered,
                     },
                 );
-            } else if let Some(secret) = secrets.get(&variable.key) {
-                let ManagedSecretValue::RawValue { value } = secret else {
-                    // We don't support injecting other secret types.
-                    continue;
-                };
+            } else if let Some(value) = secrets.get(&variable.key) {
                 self.variable_values.insert(
                     variable.key.clone(),
                     VariableValue {

@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 
 use serde_json;
-use warp_managed_secrets::ManagedSecretValue;
 
 #[cfg(not(target_family = "wasm"))]
 use crate::ai::mcp::parsing::normalize_codex_toml_to_json;
@@ -847,17 +846,10 @@ fn test_parse_templatable_sse_headers_and_resolve_json() {
 
 // --- Runtime handlebars secret resolution tests ---
 
-fn make_secrets(pairs: Vec<(&str, &str)>) -> HashMap<String, ManagedSecretValue> {
+fn make_secrets(pairs: Vec<(&str, &str)>) -> HashMap<String, String> {
     pairs
         .into_iter()
-        .map(|(k, v)| {
-            (
-                k.to_string(),
-                ManagedSecretValue::RawValue {
-                    value: v.to_string(),
-                },
-            )
-        })
+        .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect()
 }
 

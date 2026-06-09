@@ -65,25 +65,19 @@ fn extract_cloud_providers_creates_aws_provider() {
 }
 
 #[test]
-fn gcp_provider_env_vars() {
+fn gcp_provider_new_returns_err() {
+    // GCP cloud provider is stubbed in Drive; construction always fails.
     let config = GcpProviderConfig {
         project_number: "123456789".to_string(),
         workload_identity_federation_pool_id: "my-pool".to_string(),
         workload_identity_federation_provider_id: "my-provider".to_string(),
         service_account_email: None,
     };
-    let provider = GcpCloudProvider::new(&config, "run-99").unwrap();
-    let vars = provider.env_vars().unwrap();
-
-    assert!(vars.contains_key(&OsString::from("GOOGLE_APPLICATION_CREDENTIALS")));
-    assert_eq!(
-        vars.get(&OsString::from("GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES")),
-        Some(&OsString::from("1"))
-    );
+    assert!(GcpCloudProvider::new(&config, "run-99").is_err());
 }
 
 #[test]
-fn extract_cloud_providers_creates_gcp_provider() {
+fn extract_cloud_providers_gcp_returns_err() {
     let config = ProvidersConfig {
         gcp: Some(GcpProviderConfig {
             project_number: "111".to_string(),
@@ -93,35 +87,23 @@ fn extract_cloud_providers_creates_gcp_provider() {
         }),
         aws: None,
     };
-    let providers = load_providers(&config, "run-1").unwrap();
-    assert_eq!(providers.len(), 1);
-
-    let vars = providers[0].env_vars().unwrap();
-    assert!(vars.contains_key(&OsString::from("GOOGLE_APPLICATION_CREDENTIALS")));
+    assert!(load_providers(&config, "run-1").is_err());
 }
 
 #[test]
-fn collect_provider_env_vars_merges_all_providers() {
+fn collect_provider_env_vars_aws_only() {
     let config = ProvidersConfig {
-        gcp: Some(GcpProviderConfig {
-            project_number: "222".to_string(),
-            workload_identity_federation_pool_id: "pool".to_string(),
-            workload_identity_federation_provider_id: "prov".to_string(),
-            service_account_email: None,
-        }),
+        gcp: None,
         aws: Some(AwsProviderConfig {
             role_arn: "arn:aws:iam::999:role/R".to_string(),
         }),
     };
     let providers = load_providers(&config, "id-7").unwrap();
-    assert_eq!(providers.len(), 2);
+    assert_eq!(providers.len(), 1);
 
     let mut vars = HashMap::new();
     collect_env_vars(&providers, &mut vars).unwrap();
 
-    // AWS variables.
     assert!(vars.contains_key(&OsString::from("AWS_ROLE_ARN")));
     assert!(vars.contains_key(&OsString::from("AWS_ROLE_SESSION_NAME")));
-    // GCP variables.
-    assert!(vars.contains_key(&OsString::from("GOOGLE_APPLICATION_CREDENTIALS")));
 }
