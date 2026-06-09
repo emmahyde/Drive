@@ -1123,7 +1123,9 @@ pub(crate) fn initialize_app(
     });
 
     let server_api = server_api_provider.as_ref(ctx).get();
-    let ai_client = server_api_provider.as_ref(ctx).get_ai_client();
+    // SPEC §5.2: LocalAIClient replaces ServerApi here; ServerApiProvider stays until Wave 2.4.
+    let ai_client: std::sync::Arc<dyn server::server_api::ai::AIClient> =
+        ::ai::local_client::LocalAIClient::new();
 
     ctx.add_singleton_model(|_ctx| AuthStateProvider::new(auth_state.clone()));
 
