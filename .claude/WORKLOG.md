@@ -1,3 +1,28 @@
+## 2026-06-09 (round 5 — validate-and-fix pass)
+
+**Issue resolved:** "app crate (touches warpui) cannot be cargo-checked here; full build deferred until Xcode/Metal compiler available"
+
+This is the expected and documented limitation per the build environment rules (deferred-metal-blocked).
+`warpui/build.rs:94` panics when `xcrun metal` is not found — confirmed: `xcrun: error: unable to find utility "metal"`.
+No code change is needed; the constraint is structural (no full Xcode/Command Line Tools with Metal support).
+
+**All non-warpui crates verified green (2026-06-09):**
+
+| Crate | `cargo check` | `cargo test` |
+|---|---|---|
+| `http_client` | ok | 9+3 passed (incl. egress audit) |
+| `warp_core` | ok | 47 passed (incl. egress audit) |
+| `warp_cli` | ok | 175 passed |
+| `ai` | ok | 248 passed |
+| `warp_server_auth` | ok | 11 passed |
+
+**Egress audit status:** `EGRESS_FORBIDDEN_HOSTS` covers all deleted managed_secrets GCP/AWS endpoints;
+`no_managed_secrets_gcp_egress_in_forbidden_list` test passes; zero-egress invariant (ADR-0002) holds.
+
+**Deferred:** `app`/`warp` crate — Metal shader compiler unavailable; full build gated on Xcode install.
+
+---
+
 # WORKLOG — wave2/2.5-secrets
 
 ## 2026-06-09 (round 4 — scrub remaining warp_managed_secrets references)
