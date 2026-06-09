@@ -167,6 +167,16 @@ fn test_create_experiment_layer_mappings() {
 }
 
 #[test]
+fn test_init_leaves_group_assignments_empty() {
+    GROUP_ASSIGNMENTS.clear();
+    init_impl();
+    assert!(
+        GROUP_ASSIGNMENTS.is_empty(),
+        "init() must not populate GROUP_ASSIGNMENTS (SPEC §5.9.5 criterion 2)"
+    );
+}
+
+#[test]
 fn test_allow_user_overrides() {
     // Case 1: Experiment and channel don't allow overrides.
     assert!(!TestExperiment::can_use_user_override(Channel::Stable));

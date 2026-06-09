@@ -229,22 +229,21 @@ impl ChannelState {
             .clone()
     }
 
-    /// Returns the HTTP(S) root URL for the RTC server. Used for HTTP endpoints
-    /// served by warp-server-rtc (e.g. the agent event SSE stream).
-    ///
-    /// Derived from [`ws_server_url`] by rewriting the scheme (`wss`→`https`,
-    /// `ws`→`http`) and stripping the path. Falls back to [`server_root_url`]
-    /// when the WS URL cannot be parsed or uses an unexpected scheme — this
-    /// keeps override paths (e.g. `WARP_WS_SERVER_URL=...`) working without a
-    /// separate override for the HTTP variant.
+    // empty rtc_server_url → empty HTTP URL; avoids silent fallback to app.warp.dev (ADR-0002).
     pub fn rtc_http_url() -> Cow<'static, str> {
         cfg_if::cfg_if! {
             if #[cfg(feature = "test-util")] {
                 Cow::Owned(MOCK_SERVER_URL.clone())
             } else {
-                match derive_http_origin_from_ws_url(&Self::ws_server_url()) {
+                let ws_url = Self::ws_server_url();
+                if ws_url.is_empty() {
+                    return Cow::Borrowed("");
+                }
+                match derive_http_origin_from_ws_url(&ws_url) {
                     Some(origin) => Cow::Owned(origin),
-                    None => Self::server_root_url(),
+                    // Unparseable URL: return empty rather than server_root_url()
+                    // to avoid a silent egress bypass.
+                    None => Cow::Borrowed(""),
                 }
             }
         }

@@ -15,7 +15,6 @@ use async_channel::Sender;
 use futures::io::{AsyncBufReadExt, BufReader};
 use futures::StreamExt;
 use notify_debouncer_full::notify::{RecursiveMode, WatchFilter};
-use remote_server::manager::RemoteServerManager;
 use repo_metadata::repositories::DetectedRepositories;
 use repo_metadata::repository::{RepositorySubscriber, SubscriberId};
 use repo_metadata::{CanonicalizedPath, Repository, RepositoryUpdate};
@@ -81,18 +80,11 @@ enum WatcherType {
     Repository,
 }
 
-/// Per-file backing store.
-/// Remote files dispatch host-scoped requests through a
-/// [`RemoteServerManager`] `HostRequestHandle`.
 enum FileBackend {
     Local(LocalFile),
+    #[allow(dead_code)]
     Remote {
-        /// Identifies the remote host. A `HostRequestHandle` is resolved from
-        /// [`RemoteServerManager`] at call time, which naturally handles
-        /// disconnect (the request fails) without holding an `Arc` alive
-        /// per file.
         host_id: HostId,
-        /// Platform-aware path on the remote host.
         path: StandardizedPath,
     },
 }
@@ -729,27 +721,14 @@ impl FileModel {
                     },
                 );
             }
-            FileBackend::Remote { host_id, path } => {
-                let handle = RemoteServerManager::as_ref(ctx).host_request_handle(host_id);
-                let path = path.as_str().to_string();
-                ctx.spawn(
-                    async move { handle.write_file(path, content).await },
-                    move |me, result, ctx| match result {
-                        Ok(()) => {
-                            me.set_version(file_id, version);
-                            ctx.emit(FileModelEvent::FileSaved {
-                                id: file_id,
-                                version,
-                            });
-                        }
-                        Err(e) => {
-                            ctx.emit(FileModelEvent::FailedToSave {
-                                id: file_id,
-                                error: Rc::new(FileSaveError::RemoteError(e.to_string())),
-                            });
-                        }
-                    },
-                );
+            FileBackend::Remote { .. } => {
+                // remote_server removed (SPEC §5.9.2).
+                ctx.emit(FileModelEvent::FailedToSave {
+                    id: file_id,
+                    error: Rc::new(FileSaveError::RemoteError(
+                        "remote file operations unavailable (Drive)".into(),
+                    )),
+                });
             }
         }
 
@@ -874,27 +853,14 @@ impl FileModel {
                     },
                 );
             }
-            FileBackend::Remote { host_id, path } => {
-                let handle = RemoteServerManager::as_ref(ctx).host_request_handle(host_id);
-                let path = path.as_str().to_string();
-                ctx.spawn(
-                    async move { handle.delete_file(path).await },
-                    move |me, result, ctx| match result {
-                        Ok(()) => {
-                            me.set_version(file_id, version);
-                            ctx.emit(FileModelEvent::FileSaved {
-                                id: file_id,
-                                version,
-                            });
-                        }
-                        Err(e) => {
-                            ctx.emit(FileModelEvent::FailedToSave {
-                                id: file_id,
-                                error: Rc::new(FileSaveError::RemoteError(e.to_string())),
-                            });
-                        }
-                    },
-                );
+            FileBackend::Remote { .. } => {
+                // remote_server removed (SPEC §5.9.2).
+                ctx.emit(FileModelEvent::FailedToSave {
+                    id: file_id,
+                    error: Rc::new(FileSaveError::RemoteError(
+                        "remote file operations unavailable (Drive)".into(),
+                    )),
+                });
             }
         }
 

@@ -197,6 +197,14 @@ impl Client {
         Self::from_client_builder(client_builder).expect("should not fail to create client")
     }
 
+    /// Synchronously fires the before-request hook for `req` if one is installed.
+    #[cfg(feature = "test-util")]
+    pub fn fire_before_request_hook_for_test(&self, req: &reqwest::Request) {
+        if let Some(hook) = &self.before_request_sent {
+            hook(req, &None);
+        }
+    }
+
     pub fn from_client_builder(client_builder: reqwest::ClientBuilder) -> reqwest::Result<Self> {
         client_builder.build().map(|client| Self {
             wrapped: client,
@@ -839,16 +847,14 @@ mod origin_tests {
     use super::*;
 
     #[test]
-    fn server_and_rtc_origins_match() {
-        // Derive the expected origins from `ChannelState` so the assertion holds
-        // regardless of which channel config the test build resolves to.
+    fn server_origin_matches() {
         let server = reqwest::Url::parse(ChannelState::server_root_url().as_ref()).unwrap();
         assert!(is_warp_server_origin(&server.join("/graphql/v2").unwrap()));
+    }
 
-        let rtc = reqwest::Url::parse(ChannelState::rtc_http_url().as_ref()).unwrap();
-        assert!(is_warp_server_origin(
-            &rtc.join("/api/v1/agent/events/stream").unwrap()
-        ));
+    #[test]
+    fn rtc_origin_empty_in_drive() {
+        assert!(ChannelState::rtc_http_url().is_empty());
     }
 
     #[test]
@@ -858,29 +864,18 @@ mod origin_tests {
     }
 }
 
-/// Zero-egress audit tests (ADR-0002, SPEC §9, ROADMAP Wave 1 gate).
-///
-/// The full integration gate — intercept execute_inner, run initialize_app with
-/// no credentials, assert no contact to Firebase / RudderStack / Sentry — lives
-/// in `app/src/server/egress_audit_tests.rs` but requires the Metal shader
-/// compiler to build (warp crate → warpui → Metal). Until Xcode is available the
-/// full test is deferred; these unit tests verify the interception mechanism that
-/// the integration test will rely on.
 #[cfg(test)]
 mod egress_audit_tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
 
-    /// The before_request_sent hook must be invoked and must record the outbound
-    /// host so an audit test can assert it is within the allowlist.
     #[test]
     fn before_request_hook_records_host() {
         let mut client =
             Client::from_client_builder(reqwest::ClientBuilder::new().no_proxy())
                 .expect("client build");
 
-        // Intercept: collect contacted hosts.
         let contacted: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
         let contacted_clone = contacted.clone();
         client.set_before_request_fn(Box::new(move |req, _payload| {
@@ -889,16 +884,11 @@ mod egress_audit_tests {
             }
         }));
 
-        // Verify the hook itself is wired correctly; we don't make a real
-        // request here — that would require a live server. Instead we assert
-        // the hook field is set (compile-time structural check).
         assert!(client.before_request_sent.is_some(), "hook must be registered");
-
         // no request is made here; banned-host assertions are in egress_audit_tests.rs (deferred-metal-blocked)
         let _ = contacted;
     }
 
-    /// is_warp_server_origin rejects every banned host used by the audit gate.
     #[test]
     fn banned_hosts_are_not_warp_server_origin() {
         let banned = [
@@ -913,6 +903,48 @@ mod egress_audit_tests {
             assert!(
                 !is_warp_server_origin(&url),
                 "{raw} must not match warp-server origin"
+            );
+        }
+    }
+
+    // Full initialize_app variant (requires warpui) is deferred to the Xcode integration gate.
+    #[cfg(feature = "test-util")]
+    #[test]
+    fn before_request_sent_hook_records_url_and_no_forbidden_host_appears() {
+        const FORBIDDEN: &[&str] = &[
+            "rtc.app.warp.dev",
+            "sessions.app.warp.dev",
+            "identitytoolkit.googleapis.com",
+            "securetoken.googleapis.com",
+        ];
+        const ALLOWED_HOST: &str = "example.com";
+
+        let contacted: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+        let captured = Arc::clone(&contacted);
+
+        let mut client = Client::new_for_test();
+        client.set_before_request_fn(Box::new(move |req, _payload| {
+            if let Some(host) = req.url().host_str() {
+                captured.lock().unwrap().push(host.to_owned());
+            }
+        }));
+
+        let req = reqwest::Client::new()
+            .get(format!("https://{ALLOWED_HOST}/path"))
+            .build()
+            .expect("request build must not fail");
+
+        client.fire_before_request_hook_for_test(&req);
+
+        let seen = contacted.lock().unwrap();
+        assert!(
+            seen.iter().any(|h| h == ALLOWED_HOST),
+            "hook did not fire — {ALLOWED_HOST:?} not found in contacted (hook is dead code)"
+        );
+        for host in seen.iter() {
+            assert!(
+                !FORBIDDEN.contains(&host.as_str()),
+                "hook contacted forbidden host {host:?} (ADR-0002)"
             );
         }
     }

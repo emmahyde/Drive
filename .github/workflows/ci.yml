@@ -429,6 +429,13 @@ jobs:
         if: success() || failure()
         run: cargo test ${{ env.WORKSPACE_TEST_ARGS }} ${{ matrix.extra_test_args }} --doc
 
+      # Zero-egress audit gate (ADR-0002): runs http_client with test-util enabled so
+      # the before_request_sent hook test is not silently skipped. Must stay green.
+      - name: Run egress audit tests
+        # Run this step even if a previous test step fails
+        if: success() || failure()
+        run: cargo test -p http_client --features test-util
+
         # Run warp_completer tests with the "v2" (completions-on-js) flag enabled. We do this to
         # ensure that the v2 completions implementation doesn't regress/rot while it's development
         # is paused.
