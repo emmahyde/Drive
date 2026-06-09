@@ -60,6 +60,83 @@
 - `docs/SPEC.md` — §5.2 (crate home, `StreamFinished::reason` table, HTTP injection, conformance criteria), §9 (Wave 1 smoke test + Wave 2.2 conformance bullet), §11 (resolved notes, renumbered list)
 - `docs/adr/0003-ai-transport-byok.md` — Decision section: added crate home, `StreamFinished::reason` sub-variants, HTTP client injection, Wave 2.2 conformance gate; References: added `controller.rs:2927-3054`, `server_api.rs:410,429-436,470`
 
+## 2026-06-09 — 2.3-stream-toolloop
+
+### Task: Streaming + client-side tool-call loop (SPEC §5.2 Wave 2.3)
+
+**Governing:** ADR-0003, SPEC §5.2 Wave 2.3
+
+**Files changed:**
+- `crates/ai/src/local_backend/tool_loop.rs` — `run_tool_loop` async fn + `ToolDispatcher` trait (new)
+- `crates/ai/src/local_backend/tool_loop_tests.rs` — 5 conformance tests (new)
+- `crates/ai/src/local_backend/mod.rs` — added `pub mod tool_loop;`, `#[derive(Clone)]` on `RequestParams`
+- `app/src/ai/agent/api/local_impl.rs` — `AppToolDispatcher`, `build_peer_lookup`, `mcp_peer_lookup_for`; `generate_multi_agent_output_local` wired to tool loop
+- `app/src/ai/agent/api.rs` — re-exported `PeerLookup` and `mcp_peer_lookup_for`
+- `app/src/ai/blocklist/controller/response_stream.rs` — updated 2 call sites to pass `peer_lookup`
+- `app/src/ai/blocklist/passive_suggestions/maa.rs` — updated 1 call site to pass `peer_lookup`
+
+**Decisions:**
+- Loop lives in `crates/ai/src/local_backend/tool_loop.rs` (no `warpui` dep — testable)
+- `ToolDispatcher` trait injectable for MCP + shell dispatch; `AppToolDispatcher` in `app/` pre-builds `ReconnectingPeer` map from current active servers before spawn boundary
+- `PeerLookup` closure captures pre-built peers synchronously from model context before `ctx.spawn`
+- Shell commands: emit pending result, real result re-injected by `ShellCommandExecutor` + `inject_pending_events_for_request` (unchanged SPEC §5.2 shell command integration)
+- `MAX_TOOL_LOOP_TURNS = 32`; `RollbackTransaction` on fatal exit; `CommitTransaction` + `UpdateTaskSummary`/`UpdateTaskDescription` on natural stop
+
+**Test results (Wave 2.3 conformance gate — SPEC §9):**
+1. `multi_turn_fixture_emits_expected_event_sequence` — PASS
+2. `max_turn_termination_emits_internal_error_after_32_dispatches` — PASS
+3. `cancellation_after_turn1_resolves_without_finished` — PASS
+4. `mcp_error_appends_error_result_and_continues` — PASS
+5. `tool_loop_uses_shared_http_client_not_own_reqwest` — PASS
+
+`cargo test -p ai`: 256 passed, 0 failed
+`cargo tree -p ai -i warpui`: no match (ai crate clean)
+`app` crate: deferred-metal-blocked (warpui/Metal transitive dep)
+
+---
+
+## 2026-06-09 (round 2) — FIX 2.1-localaiclient
+
+### Defects fixed
+
+1. **HIGH (ADR-0003):** `local_impl.rs` — added `api_keys: params.api_keys` and `custom_model_providers: params.custom_model_providers` to the `Settings` block. These are the BYOK fields; without them provider adapters receive `None` credentials at the Wave-2.2 seam.
+2. **HIGH (security):** `local_impl.rs` — added `if params.should_redact_secrets { redaction::redact_inputs(&mut params.input); }` before `convert_input`. Added `use crate::ai::agent::redaction;` import. `mut params` is now justified.
+3. **LOW (compiler warning):** `mut params` at `local_impl.rs:13` is now used (redaction), resolving the `unused_mut` warning.
+
+### Improvements applied
+
+- `local_backend_provider.rs:18` — `new_cloud()` changed from `pub` to `pub(crate)` (no non-test external callers).
+- `local_impl.rs` — inline comment distinguishing intentional Wave-2.3 deferrals (`planning_enabled`, `mcp_context`, `autonomy_level`, etc.) from the `api_keys` omission which was a bug.
+- `local_backend_provider.rs` — added `local_mode_returns_some` test (symmetric to `cloud_mode_returns_none`); uses inline `NullBackend` stub.
+
+### Verification
+
+- `cargo test -p ai` — 251 passed, 0 failed (unchanged; ai crate has no warpui dep).
+- `app` crate: deferred-metal-blocked (warpui/Metal transitive dep confirmed via `cargo tree -p ai -i warpui` returning no match — `ai` itself is clean; `app` is the warpui boundary).
+
+---
+
+## 2026-06-09
+
+### Task: 2.1-localaiclient — LocalAIClient + LocalMultiAgentBackend; inject at lib.rs:1126
+
+**Governing:** ADR-0003, SPEC §5.2
+
+**Files changed:**
+- `crates/ai/src/local_client.rs` — `LocalAIClient` struct (new)
+- `crates/ai/src/local_backend/mod.rs` — `LocalProviderBackend` trait + `LocalMultiAgentBackend` (new)
+- `crates/ai/src/local_backend/tests.rs` — 3 tests: `backend_is_stored_and_retrievable`, `ok_backend_yields_one_event`, struct construction (new)
+- `crates/ai/src/lib.rs` — added `pub mod local_backend; pub mod local_client;`
+- `app/src/ai/local_client_impl.rs` — `impl AIClient for LocalAIClient`; unlimited stub for `get_request_limit_info`; `Err("not supported in local mode")` for all cloud-only methods (new)
+- `app/src/ai/mod.rs` — added `pub(crate) mod local_client_impl;`
+- `app/src/ai/agent/api.rs` — added `pub(crate) mod local_impl;`
+- `app/src/ai/agent/api/local_impl.rs` — `generate_multi_agent_output_local` routing through `LocalMultiAgentBackend` (new)
+- `app/src/lib.rs:1126` — injected `LocalAIClient::new()` replacing `server_api_provider.as_ref(ctx).get_ai_client()`
+
+**Test results:** 249 `crates/ai` tests passing (5 new). `app` deferred-metal-blocked.
+
+**Commit:** cd95237
+
 ---
 
 # WORKLOG — wave1/1.1-telemetry
