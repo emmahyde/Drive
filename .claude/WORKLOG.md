@@ -1,3 +1,67 @@
+# WORKLOG — warp-clone
+
+## 2026-06-09
+
+### Task: flesh docs for 2.3-stream-toolloop — close six spec gaps
+
+**Gaps closed:**
+1. **Loop ownership** — resolved: `generate_multi_agent_output_local` owns the loop internally. Rationale: `ResponseStream` in `response_stream.rs:85-98` treats the stream future as a black box; `inject_pending_events_for_request` (`controller.rs:1776`) only runs after stream close, so controller-driven re-entry would require a new protocol. Internal loop is simpler and keeps tool logic colocated with provider code.
+2. **MCP dispatch wire protocol** — resolved: local loop calls `reconnecting_peer.call_tool(…)` via injected `Arc<TemplatableMCPServerManager>`. Result converted via same `handle_call_tool_result` logic (`call_mcp_tool.rs:208-279`). Timeout from rmcp transport layer; tool errors → error-content tool result, loop continues. Sources: `call_mcp_tool.rs:114-151`, `permissions.rs:755`.
+3. **Shell command integration** — resolved: local backend emits `AddMessagesToTask(ToolCall(RunShellCommand))` and awaits result via `OrchestrationEventService`. Execution handled by existing `ShellCommandExecutor` (`shell_command.rs:38`) including PTY, 120 s cap, and `BlocklistAIPermissions` gate. Local backend is transparent to permissions. Sources: `shell_command.rs:38,56`; `permissions.rs:133`.
+4. **Deferred ClientActions variants** — all 7 specified: `UpdateTaskSummary`/`UpdateTaskDescription` emit after final turn (deterministic truncation); `ShowSuggestions`/`UpdateTaskServerData`/`StartNewConversation` stub as empty `ClientActions`; `MoveMessagesToNewTask` on mid-loop context exhaustion; `RollbackTransaction` on fatal error with open transaction.
+5. **Loop termination policy** — 6-condition policy: natural stop → max turns (`MAX_TOOL_LOOP_TURNS = 32`, `const` in `crates/ai/src/local_backend/mod.rs`) → mid-loop context exhaustion → fatal provider error → cancellation → non-fatal tool error (continue). Cancellation via `cancellation_rx` drops in-flight future; controller handles `Finished` emission.
+6. **Test specification** — 5 tests added to §5.2 and §9: multi-turn fixture (3 turns, 2 tools, `Init→BeginTx→AddMsg×2→AppendContent×N→CommitTx→Summary→Finished(Done)`), max-turn termination, cancellation (no Finished), MCP fatal-error (continue), egress audit stays green.
+
+**Files changed:**
+- `docs/SPEC.md` — §5.2 (new "Wave 2.3" subsection after 2.2 conformance criteria), §9 (2.3 conformance bullet), §11 (resolved note added)
+- `docs/adr/0003-ai-transport-byok.md` — new "Wave 2.3 design supplement" section before Consequences; References expanded
+
+---
+
+### Task: flesh docs for 2.1-localaiclient — close four spec gaps
+
+**Gaps closed:**
+1. Injection point line number: corrected `lib.rs:1162` → `lib.rs:1126` everywhere in SPEC §2, §4.2, §4.3, §5.2 and ADR-0003. Verified via `grep -n "get_ai_client"` on `app/src/lib.rs`.
+2. ResponseEvent contract: enumerated all three top-level variants (`Init`, `ClientActions`, `Finished`) and all 13 `ClientAction` variants; specified required-for-2.1 vs deferred-to-2.3 split. Sources: `warp.multi_agent.v1.rs:5541,5900-5913,6079-6102`; `app/src/ai/agent/api.rs:135,138`.
+3. AIClient trait scope: replaced vague "graceful errors" with a full per-method classification: 6 functional local stubs (with verified call sites) + all remaining methods as typed `Err` (with rationale for no `unimplemented!()`). Source: `app/src/server/server_api/ai.rs:998–1250+`.
+4. `generate_multi_agent_output` call site: documented the current signature (`Arc<ServerApi>`, not a trait object) and specified the add-a-sibling-function approach to avoid modifying the cloud path. Source: `app/src/ai/agent/api/impl.rs:14-15`.
+
+**Files changed:**
+- `docs/SPEC.md` — §2, §4.2, §4.3, §5.2 (lines ~19, 56, 64, 80–87 area).
+- `docs/adr/0003-ai-transport-byok.md` — Technical context, Decision, References.
+
+---
+
+### Task: flesh docs for 2.5-secrets
+
+**Gaps closed:**
+1. ADR-0015 drafted (`docs/adr/0015-secrets-vault-backend.md`, status Needs-grill) — records that `ApiKeyManager` already uses `warpui_extras::secure_storage` (OS keychain); no backend swap needed; Linux fallback is the open thread for grill.
+2. `SPEC.md §5.6` rewritten: removed "backend is replaced" framing; described actual removal work; added full call-site inventory (20 files); added test specification (round-trip test + egress audit negative assertion).
+3. `SPEC.md §9` egress audit bullet updated to add `iamcredentials.googleapis.com` to the explicit-negative set.
+4. `SPEC.md §11` open question 1 closed (resolved note added); ADR-0015 Linux grill item added as new item 5.
+
+**Files changed:**
+- `docs/adr/0015-secrets-vault-backend.md` — new, Needs-grill
+- `docs/SPEC.md` — §5.6 rewrite, §9 update, §11 update
+
+---
+
+### Task: flesh docs for 2.2-providers — close five spec gaps
+
+**Gaps closed:**
+1. **ResponseEvent contract fully enumerated** — `StreamFinished::reason` 8 sub-variants sourced from `app/src/ai/blocklist/controller.rs:2927-3054`. Added exhaustive table to SPEC §5.2 and one-liner list to ADR-0003.
+2. **Crate home pinned** — `crates/ai/src/local_client.rs`, `crates/ai/src/local_backend/mod.rs`, `crates/ai/src/local_backend/<provider>.rs`. Documented in SPEC §5.2 and ADR-0003. No new workspace crate.
+3. **2.1 trait boundary** — `LocalProviderBackend` trait (`stream_request(&self, params: RequestParams) -> ResponseStream`) in `crates/ai/src/local_backend/mod.rs`; sibling `generate_multi_agent_output_local` in `app/src/ai/agent/api/local_impl.rs`; cloud path unmodified. Documented in both SPEC §5.2 and ADR-0003.
+4. **HTTP client injection** — `LocalMultiAgentBackend::new(client: Arc<http_client::Client>)`; client constructed at `app/src/lib.rs:1126` via `http_client::Client::new()` (same as `server_api.rs:410`), zero-egress hook installed before handoff; shared across all adapters. Documented in SPEC §5.2 and ADR-0003.
+5. **Conformance/acceptance criteria** — three-part gate: mock SSE fixture test (`http_client::Client::new_for_test()`, precedent `server_api.rs:470`); egress audit stays green; env-var-gated (`DRIVE_TEST_<PROVIDER>_API_KEY`) integration smoke. Added to SPEC §5.2 and ADR-0003; Wave 1 offline smoke test and Wave 2.2 conformance also added to SPEC §9.
+6. **SPEC §11** — open questions 1 (event contract) and 2 (per-phase criteria) marked resolved; list renumbered to 3 items.
+
+**Files changed:**
+- `docs/SPEC.md` — §5.2 (crate home, `StreamFinished::reason` table, HTTP injection, conformance criteria), §9 (Wave 1 smoke test + Wave 2.2 conformance bullet), §11 (resolved notes, renumbered list)
+- `docs/adr/0003-ai-transport-byok.md` — Decision section: added crate home, `StreamFinished::reason` sub-variants, HTTP client injection, Wave 2.2 conformance gate; References: added `controller.rs:2927-3054`, `server_api.rs:410,429-436,470`
+
+---
+
 # WORKLOG — wave1/1.1-telemetry
 
 ## 2026-06-09
