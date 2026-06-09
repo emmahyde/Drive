@@ -15,14 +15,6 @@ use ai::local_backend::{
 
 use super::convert_to::convert_input;
 
-// ---------------------------------------------------------------------------
-// PeerLookup — a captured closure that can resolve a ReconnectingPeer
-// from a (server_id, tool_name) pair in a Send+Sync context.
-//
-// The closure captures a ModelSpawner<TemplatableMCPServerManager> which is
-// obtained from `ctx.spawner()` before the async spawn boundary (SPEC §5.2).
-// ---------------------------------------------------------------------------
-
 type PeerLookup = Arc<
     dyn Fn(Option<uuid::Uuid>, String) -> Option<ReconnectingPeer> + Send + Sync + 'static,
 >;
@@ -39,7 +31,6 @@ impl ToolDispatcher for AppToolDispatcher {
         task_id: String,
         call: warp_multi_agent_api::message::tool_call::CallMcpTool,
     ) -> ToolResult {
-        // Mirror the lookup in call_mcp_tool.rs:128-134 (SPEC §5.2 MCP dispatch).
         let installation_id: Option<uuid::Uuid> = call.server_id.parse().ok();
         let peer_opt = (self.peer_lookup)(installation_id, call.name.clone());
 
@@ -82,9 +73,6 @@ impl ToolDispatcher for AppToolDispatcher {
         task_id: String,
         call: warp_multi_agent_api::message::tool_call::RunShellCommand,
     ) -> ToolResult {
-        // Per SPEC §5.2 shell command integration: the local backend emits the tool call
-        // and delegates execution to ShellCommandExecutor via OrchestrationEventService.
-        // The controller reinjects the real result via inject_pending_events_for_request.
         ToolResult {
             tool_call_id: tool_call_id.clone(),
             result: make_shell_pending_result(&tool_call_id, &task_id, &call.command),
@@ -92,13 +80,7 @@ impl ToolDispatcher for AppToolDispatcher {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Entry point
-// ---------------------------------------------------------------------------
-
-/// Build a peer-lookup closure from a manager reference.
-/// Must be called synchronously while `manager` is accessible (e.g. in model context)
-/// so it can capture `ReconnectingPeer`s before the async spawn boundary.
+/// Build a peer-lookup closure; must be called synchronously before the async spawn boundary.
 pub fn mcp_peer_lookup_for(manager: &TemplatableMCPServerManager) -> PeerLookup {
     build_peer_lookup(manager)
 }
@@ -130,8 +112,6 @@ pub async fn generate_multi_agent_output_local(
             }),
             api_keys: params.api_keys,
             custom_model_providers: params.custom_model_providers,
-            // planning_enabled, mcp_context, autonomy_level, isolation_level forwarded
-            // in Wave 2.3; provider adapters read them from RequestParams.settings.
             ..Default::default()
         }),
         ..Default::default()
@@ -152,16 +132,11 @@ pub async fn generate_multi_agent_output_local(
     Ok(Box::pin(mapped))
 }
 
-/// Build a `PeerLookup` closure from a `TemplatableMCPServerManager` reference.
-/// Captures the peers that are currently active at call time. This matches the
-/// timing of the existing `call_mcp_tool.rs` executor (SPEC §5.2 reference:
-/// `call_mcp_tool.rs:128-134`).
+/// Captures currently-active peers, matching the timing of `call_mcp_tool.rs:128-134`.
 fn build_peer_lookup(manager: &TemplatableMCPServerManager) -> PeerLookup {
     use std::collections::HashMap;
     use uuid::Uuid;
 
-    // Pre-collect the active peers so the closure is Send+Sync.
-    // Each entry: (installation_uuid → Vec<tool_name>) for reverse lookup.
     let peers_by_uuid: HashMap<Uuid, Vec<String>> = manager
         .get_active_templatable_servers()
         .iter()
@@ -171,10 +146,6 @@ fn build_peer_lookup(manager: &TemplatableMCPServerManager) -> PeerLookup {
         })
         .collect();
 
-    // The spawner is stored inside the manager. We replicate the peer-creation
-    // logic from `server_with_installation_id_and_tool_name` by delegating back
-    // to the manager's methods. Since we can't hold a &manager across Send, we
-    // instead capture pre-built peers for all currently-active (uuid, tool) pairs.
     let pre_built: HashMap<(Uuid, String), ReconnectingPeer> = peers_by_uuid
         .iter()
         .flat_map(|(uuid, tools)| {
@@ -192,7 +163,6 @@ fn build_peer_lookup(manager: &TemplatableMCPServerManager) -> PeerLookup {
         if let Some(id) = installation_id {
             pre_built.get(&(id, tool_name.clone())).cloned()
         } else {
-            // No installation ID: find any peer that has this tool.
             pre_built
                 .iter()
                 .find(|((_, t), _)| *t == tool_name)
@@ -200,10 +170,6 @@ fn build_peer_lookup(manager: &TemplatableMCPServerManager) -> PeerLookup {
         }
     })
 }
-
-// ---------------------------------------------------------------------------
-// Helpers to build ToolCallResult messages
-// ---------------------------------------------------------------------------
 
 fn make_mcp_success_result(
     tool_call_id: &str,
@@ -291,8 +257,6 @@ fn make_shell_pending_result(
         message::{self, ToolCallResult},
     };
 
-    // Synthetic pending result; real result injected by ShellCommandExecutor
-    // via inject_pending_events_for_request (SPEC §5.2).
     Message {
         id: format!("result-{tool_call_id}"),
         task_id: task_id.into(),

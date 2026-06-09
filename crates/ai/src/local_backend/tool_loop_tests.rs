@@ -14,10 +14,6 @@ use warp_multi_agent_api::{
 use crate::local_backend::{LocalProviderBackend, ProviderStream, RequestParams};
 use super::{run_tool_loop, ToolDispatcher, ToolResult};
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 fn make_request_with_query(query: &str) -> warp_multi_agent_api::Request {
     warp_multi_agent_api::Request {
         task_context: Some(warp_multi_agent_api::request::TaskContext {
@@ -110,12 +106,8 @@ fn content_chunk_event(task_id: &str, text: &str) -> ResponseEvent {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Mock backend — scripted turn responses
-// ---------------------------------------------------------------------------
-
 struct ScriptedBackend {
-    // Each element is the sequence of events for one turn (indexed by call order).
+    // Each element is the event sequence for one turn; popped in call order.
     turns: std::sync::Mutex<Vec<Vec<ResponseEvent>>>,
 }
 
@@ -140,12 +132,7 @@ impl LocalProviderBackend for ScriptedBackend {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Mock dispatcher
-// ---------------------------------------------------------------------------
-
 struct MockDispatcher {
-    // Return an error-content tool result to test non-fatal error handling.
     mcp_error: bool,
 }
 
@@ -233,10 +220,6 @@ fn no_cancel() -> futures::channel::oneshot::Receiver<()> {
     rx
 }
 
-// ---------------------------------------------------------------------------
-// Test 1 — Multi-turn fixture (SPEC §5.2 test 1)
-// ---------------------------------------------------------------------------
-
 #[tokio::test]
 async fn multi_turn_fixture_emits_expected_event_sequence() {
     let task_id = "task-1";
@@ -271,16 +254,13 @@ async fn multi_turn_fixture_emits_expected_event_sequence() {
         .map(|r| r.unwrap())
         .collect();
 
-    // Verify required sequence: Init, BeginTransaction, (tool calls), (content), CommitTransaction, summaries, Finished(Done).
     assert!(events.len() >= 7, "expected at least 7 events, got {}", events.len());
 
-    // First event: Init
     assert!(
         matches!(events[0].r#type, Some(response_event::Type::Init(_))),
         "event[0] must be Init, got {:?}", events[0].r#type
     );
 
-    // Second event: BeginTransaction
     let second_is_begin_tx = matches!(
         events[1].r#type,
         Some(response_event::Type::ClientActions(ref ca))
@@ -288,7 +268,6 @@ async fn multi_turn_fixture_emits_expected_event_sequence() {
     );
     assert!(second_is_begin_tx, "event[1] must be BeginTransaction");
 
-    // Last event: Finished(Done)
     let last = events.last().unwrap();
     assert!(
         matches!(
@@ -299,7 +278,6 @@ async fn multi_turn_fixture_emits_expected_event_sequence() {
         "last event must be Finished(Done)"
     );
 
-    // Two tool-call AddMessagesToTask events (tc-1, tc-2) must be present.
     let add_msgs_with_tool_call_count = events.iter().filter(|ev| {
         if let Some(response_event::Type::ClientActions(ref ca)) = ev.r#type {
             ca.actions.iter().any(|a| {
@@ -315,7 +293,6 @@ async fn multi_turn_fixture_emits_expected_event_sequence() {
     }).count();
     assert_eq!(add_msgs_with_tool_call_count, 2, "expected 2 AddMessagesToTask(ToolCall) events");
 
-    // CommitTransaction must appear before Finished.
     let commit_pos = events.iter().position(|ev| {
         matches!(
             ev.r#type,
@@ -327,7 +304,6 @@ async fn multi_turn_fixture_emits_expected_event_sequence() {
     assert!(commit_pos.is_some(), "CommitTransaction must be emitted");
     assert!(commit_pos.unwrap() < finished_pos, "CommitTransaction must precede Finished");
 
-    // UpdateTaskSummary must appear after CommitTransaction.
     let summary_pos = events.iter().position(|ev| {
         matches!(
             ev.r#type,
@@ -339,13 +315,8 @@ async fn multi_turn_fixture_emits_expected_event_sequence() {
     assert!(summary_pos.unwrap() > commit_pos.unwrap(), "UpdateTaskSummary must follow CommitTransaction");
 }
 
-// ---------------------------------------------------------------------------
-// Test 2 — Max-turn termination (SPEC §5.2 test 2)
-// ---------------------------------------------------------------------------
-
 #[tokio::test]
 async fn max_turn_termination_emits_internal_error_after_32_dispatches() {
-    // A backend that always returns a tool call — forces the loop to hit MAX_TOOL_LOOP_TURNS.
     struct AlwaysToolCallBackend;
 
     #[async_trait]
@@ -397,7 +368,6 @@ async fn max_turn_termination_emits_internal_error_after_32_dispatches() {
         other => panic!("expected Finished, got {:?}", other),
     }
 
-    // RollbackTransaction must precede the Finished(InternalError).
     let rollback_pos = events.iter().position(|ev| {
         matches!(
             ev.r#type,
@@ -410,13 +380,8 @@ async fn max_turn_termination_emits_internal_error_after_32_dispatches() {
     assert!(rollback_pos.unwrap() < finished_pos, "RollbackTransaction must precede Finished");
 }
 
-// ---------------------------------------------------------------------------
-// Test 3 — Cancellation (SPEC §5.2 test 3)
-// ---------------------------------------------------------------------------
-
 #[tokio::test]
 async fn cancellation_after_turn1_resolves_without_finished() {
-    // Backend: Turn 1 returns a tool call; Turn 2 returns a content chunk + natural stop.
     let turn1 = vec![
         tool_call_event("task", "tc-1", true),
         finished_done(),
@@ -432,16 +397,12 @@ async fn cancellation_after_turn1_resolves_without_finished() {
         request: warp_multi_agent_api::Request::default(),
     };
 
-    // Signal cancellation immediately (drop the sender after Receiver is created).
     let (cancel_tx, cancel_rx) = futures::channel::oneshot::channel::<()>();
-    // Send cancellation now so the loop sees it on the first try_recv.
     let _ = cancel_tx.send(());
 
     let stream = run_tool_loop(backend, dispatcher, params, cancel_rx).await;
     let events: Vec<_> = stream.collect::<Vec<_>>().await;
 
-    // Per SPEC §5.2: the loop "emits nothing further" once cancelled.
-    // Finished is emitted by the controller's cancel path, not by this function.
     let has_finished = events.iter().any(|r| {
         matches!(
             r.as_ref().ok().and_then(|e| e.r#type.as_ref()),
@@ -451,27 +412,21 @@ async fn cancellation_after_turn1_resolves_without_finished() {
     assert!(!has_finished, "loop must not emit Finished when cancelled");
 }
 
-// ---------------------------------------------------------------------------
-// Test 4 — MCP fatal-error is non-fatal (SPEC §5.2 test 4)
-// ---------------------------------------------------------------------------
-
 #[tokio::test]
 async fn mcp_error_appends_error_result_and_continues() {
     let task_id = "task";
 
-    // Turn 1: MCP tool call
     let turn1 = vec![
         tool_call_event(task_id, "tc-1", true),
         finished_done(),
     ];
-    // Turn 2: natural stop after receiving the error-content tool result
     let turn2 = vec![
         content_chunk_event(task_id, "recovered"),
         finished_done(),
     ];
 
     let backend = ScriptedBackend::new(vec![turn1, turn2]);
-    let dispatcher = MockDispatcher::mcp_err(); // returns error-content tool result
+    let dispatcher = MockDispatcher::mcp_err();
     let params = RequestParams {
         request: warp_multi_agent_api::Request::default(),
     };
@@ -484,7 +439,6 @@ async fn mcp_error_appends_error_result_and_continues() {
         .filter_map(|r| r.ok())
         .collect();
 
-    // Loop must complete with Finished(Done) — error-content is non-fatal.
     let last = events.last().expect("must emit events");
     assert!(
         matches!(
@@ -495,11 +449,6 @@ async fn mcp_error_appends_error_result_and_continues() {
         "MCP error should be non-fatal: loop must finish with Done"
     );
 }
-
-// ---------------------------------------------------------------------------
-// Test 5 — Egress audit (structural, no network): tool-loop wires through
-//           the shared http_client::Client (SPEC §9).
-// ---------------------------------------------------------------------------
 
 #[test]
 fn tool_loop_uses_shared_http_client_not_own_reqwest() {
@@ -520,7 +469,6 @@ fn tool_loop_uses_shared_http_client_not_own_reqwest() {
         client.clone(),
         Arc::new(NullBackend) as Arc<dyn LocalProviderBackend>,
     );
-    // The http_client is shared — the same Arc is held by LocalMultiAgentBackend.
-    // Adapters MUST use this client, not construct a new reqwest::Client (ADR-0002).
+    // Adapters must reuse this client, not construct a new reqwest::Client (ADR-0002).
     assert!(Arc::ptr_eq(&mab.http_client, &client));
 }

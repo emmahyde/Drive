@@ -30,15 +30,12 @@ use super::{LocalProviderBackend, RequestParams};
 /// Max tool-dispatch round-trips per request. SPEC §5.2.
 pub const MAX_TOOL_LOOP_TURNS: usize = 32;
 
-/// Result of dispatching a single tool call.
 pub struct ToolResult {
     pub tool_call_id: String,
     pub result: warp_multi_agent_api::Message,
 }
 
-/// Pluggable dispatcher for MCP tool calls and shell commands.
-/// The real implementation in `app/` wires to `TemplatableMCPServerManager` and
-/// `ShellCommandExecutor`; tests supply a scripted stub.
+/// Pluggable dispatcher for MCP tool calls and shell commands; tests supply a scripted stub.
 #[cfg_attr(not(target_family = "wasm"), async_trait)]
 #[cfg_attr(target_family = "wasm", async_trait(?Send))]
 pub trait ToolDispatcher: Send + Sync + 'static {
@@ -52,9 +49,7 @@ pub trait ToolDispatcher: Send + Sync + 'static {
         call: warp_multi_agent_api::message::tool_call::CallMcpTool,
     ) -> ToolResult;
 
-    /// Dispatch a `RunShellCommand` call and return the result message.
-    /// Per SPEC §5.2 the backend emits the tool call and delegates execution
-    /// to `ShellCommandExecutor`; this method models that delegation for tests.
+    /// Dispatch a `RunShellCommand` call; real execution is delegated to `ShellCommandExecutor` (SPEC §5.2).
     async fn dispatch_shell(
         &self,
         tool_call_id: String,
@@ -114,7 +109,6 @@ where
             };
         }
 
-        // --- Init ---
         send_or_return!(ResponseEvent {
             r#type: Some(response_event::Type::Init(StreamInit {
                 conversation_id: conversation_id.clone(),
@@ -123,7 +117,6 @@ where
             })),
         });
 
-        // --- BeginTransaction ---
         send_or_return!(client_actions_event(vec![make_action(
             client_action::Action::BeginTransaction(BeginTransaction {}),
         )]));
@@ -136,7 +129,6 @@ where
         let mut fatal_reason: Option<response_event::stream_finished::Reason> = None;
 
         'turns: loop {
-            // Inject tool results from prior dispatch into request history.
             if !tool_results.is_empty() {
                 if let Some(ctx) = current_params.request.task_context.as_mut() {
                     if let Some(task) = ctx.tasks.first_mut() {
@@ -152,7 +144,6 @@ where
             last_assistant_content.clear();
 
             loop {
-                // Check cancellation before each event.
                 if matches!(cancellation_rx.try_recv(), Ok(Some(_))) {
                     return;
                 }
@@ -174,7 +165,6 @@ where
                         break;
                     }
                     Ok(ev) => {
-                        // Detect natural stop / fatal stop from Finished event.
                         if let Some(response_event::Type::Finished(ref f)) = ev.r#type {
                             if let Some(ref reason) = f.reason {
                                 match reason {
@@ -187,7 +177,6 @@ where
                             break; // exit inner loop; outer decides what to do
                         }
 
-                        // Collect content and tool calls from ClientActions.
                         if let Some(response_event::Type::ClientActions(ref ca)) = ev.r#type {
                             for action in &ca.actions {
                                 match &action.action {
@@ -218,7 +207,6 @@ where
                             }
                         }
 
-                        // Forward event to consumer.
                         if tx.unbounded_send(Ok(ev)).is_err() {
                             return;
                         }
@@ -231,11 +219,9 @@ where
             }
 
             if pending_tool_calls.is_empty() {
-                // Natural stop — exit the turn loop.
                 break 'turns;
             }
 
-            // --- Max-turn check ---
             turn_count += 1;
             if turn_count >= MAX_TOOL_LOOP_TURNS {
                 fatal_reason = Some(response_event::stream_finished::Reason::InternalError(
@@ -246,7 +232,6 @@ where
                 break 'turns;
             }
 
-            // --- Dispatch pending tool calls ---
             for ptc in pending_tool_calls {
                 let result_msg = match ptc.kind {
                     ToolCallKind::Mcp(call) => {
@@ -266,7 +251,6 @@ where
             }
         } // 'turns
 
-        // --- Fatal error path ---
         if let Some(reason) = fatal_reason {
             // RollbackTransaction pairs with the BeginTransaction emitted above.
             let _ = tx.unbounded_send(Ok(client_actions_event(vec![make_action(
@@ -283,12 +267,10 @@ where
             return;
         }
 
-        // --- CommitTransaction ---
         send_or_return!(client_actions_event(vec![make_action(
             client_action::Action::CommitTransaction(CommitTransaction {}),
         )]));
 
-        // --- UpdateTaskSummary + UpdateTaskDescription ---
         // Deterministic truncation — no secondary LLM call (SPEC §5.2 table).
         let summary: String = last_assistant_content.chars().take(120).collect();
         send_or_return!(client_actions_event(vec![make_action(
@@ -304,7 +286,6 @@ where
             }),
         )]));
 
-        // --- Finished(Done) ---
         send_or_return!(ResponseEvent {
             r#type: Some(response_event::Type::Finished(
                 response_event::StreamFinished {
@@ -319,10 +300,6 @@ where
 
     rx
 }
-
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
 
 struct PendingToolCall {
     tool_call_id: String,
