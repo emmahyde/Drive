@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use async_trait::async_trait;
 
 use super::error::ProviderError;
@@ -9,8 +11,7 @@ pub struct OpenAiCompatAdapter {
 }
 
 impl OpenAiCompatAdapter {
-    /// Production constructor — caller must supply an allowlist-enforced client (ADR-0002).
-    pub fn with_client(client: reqwest::Client) -> Self {
+    pub fn with_client(client: Arc<http_client::Client>) -> Self {
         Self {
             inner: OpenAiAdapter::with_client(client),
         }

@@ -16,6 +16,11 @@ pub struct CapturedCall {
 }
 
 /// Test double for [`ProviderAdapter`]: replays programmed events and records invocations.
+///
+/// `MockProviderAdapter` itself has no dependency on `mockito`; downstream crates that enable
+/// `ai/test-util` do NOT need to add `mockito` to their own `[dev-dependencies]`.  The
+/// `mockito`-bound tests live only in the individual adapter modules (`openai`, `anthropic`,
+/// `google`) and are compiled only within this crate.
 #[derive(Clone)]
 pub struct MockProviderAdapter {
     /// Events to emit on the next `stream()` call, in FIFO order.
@@ -100,7 +105,7 @@ impl ProviderAdapter for MockProviderAdapter {
 mod tests {
     use super::*;
     use futures::StreamExt;
-    use super::super::{init_event, text_delta_event, DEFAULT_TASK_ID};
+    use super::super::{init_event, text_delta_event, MessageRole, ProviderMessage, DEFAULT_TASK_ID};
 
     fn make_config() -> ProviderConfig {
         ProviderConfig {
@@ -141,8 +146,8 @@ mod tests {
     async fn mock_records_calls() {
         let adapter = MockProviderAdapter::new();
         let config = make_config();
-        let msgs = vec![super::ProviderMessage {
-            role: super::MessageRole::User,
+        let msgs = vec![ProviderMessage {
+            role: MessageRole::User,
             content: "ping".into(),
         }];
 
@@ -169,8 +174,9 @@ mod tests {
 
     #[tokio::test]
     async fn mock_two_push_events_merge_into_one_stream_call() {
-        // Verifies the documented merge behavior: two push_events calls before one
-        // stream() call yield all events in that single stream invocation.
+        // Two push_events calls before one stream() call merge into one batch.
+        // Neither batch contains a Finished, so push_events appends one to each,
+        // yielding: init + Finished(auto) + text_delta + Finished(auto) = 4 events.
         let adapter = MockProviderAdapter::new();
         adapter.push_events(vec![init_event("conv-a")]);
         adapter.push_events(vec![text_delta_event(DEFAULT_TASK_ID, "msg-1", "hi")]);
@@ -178,14 +184,10 @@ mod tests {
         let mut stream = adapter.stream(&make_config(), vec![]).await.unwrap();
         let events: Vec<_> = stream.by_ref().collect().await;
 
-        // init + text_delta + auto-appended Finished from first push_events = 3
-        // (second push_events appends Finished too, but first push already has one)
-        // Total: init(no Finished) + text_delta(no Finished) + Finished(auto) + Finished(auto) = 4
-        // Both push_events add a Finished since neither batch contained one.
-        assert!(events.len() >= 3, "merged batch must have at least 3 events, got {}", events.len());
+        assert_eq!(events.len(), 4, "expected init+Finished+delta+Finished = 4 events, got {}", events.len());
         assert!(matches!(
             events.last().unwrap().as_ref().unwrap().r#type,
             Some(api::response_event::Type::Finished(_))
-        ));
+        ), "last event must be Finished");
     }
 }

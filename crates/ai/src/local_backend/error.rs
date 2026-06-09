@@ -6,7 +6,10 @@ pub enum ProviderError {
     Http { status: u16, body: String },
 
     #[error("network error: {0}")]
-    Network(#[from] reqwest::Error),
+    Network(reqwest::Error),
+
+    #[error("egress denied (ADR-0002): {0}")]
+    EgressDenied(String),
 
     #[error("JSON decode error: {0}")]
     Json(#[from] serde_json::Error),
@@ -22,4 +25,19 @@ pub enum ProviderError {
 
     #[error("stream ended unexpectedly: {0}")]
     StreamAborted(String),
+}
+
+impl From<http_client::ClientError> for ProviderError {
+    fn from(e: http_client::ClientError) -> Self {
+        match e {
+            http_client::ClientError::Reqwest(e) => Self::Network(e),
+            http_client::ClientError::EgressDenied(host) => Self::EgressDenied(host),
+        }
+    }
+}
+
+impl From<reqwest::Error> for ProviderError {
+    fn from(e: reqwest::Error) -> Self {
+        Self::Network(e)
+    }
 }

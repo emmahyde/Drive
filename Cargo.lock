@@ -333,6 +333,7 @@ dependencies = [
  "filetime",
  "futures",
  "generic-array",
+ "http_client",
  "ignore",
  "instant",
  "itertools 0.14.0",

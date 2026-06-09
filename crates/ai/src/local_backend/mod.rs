@@ -196,8 +196,8 @@ pub fn finished_event() -> api::ResponseEvent {
     }
 }
 
-/// Build a `ClientActions` `ResponseEvent` carrying one `AgentOutput` text
-/// delta so the UI can stream text progressively.
+/// Build a `ClientActions` `ResponseEvent` carrying one `AppendToMessageContent` action
+/// so the UI can stream text progressively (SPEC §5.2 / ADR-0003).
 pub fn text_delta_event(task_id: &str, message_id: &str, text: &str) -> api::ResponseEvent {
     use api::client_action as ca;
 
@@ -214,14 +214,23 @@ pub fn text_delta_event(task_id: &str, message_id: &str, text: &str) -> api::Res
         })),
     };
 
+    // mask path "message.agent_output.text" tells the task store to *append*
+    // the delta text rather than replace the whole message.
+    let mask = prost_types::FieldMask {
+        paths: vec!["message.agent_output.text".to_owned()],
+    };
+
     api::ResponseEvent {
         r#type: Some(api::response_event::Type::ClientActions(
             api::response_event::ClientActions {
                 actions: vec![api::ClientAction {
-                    action: Some(ca::Action::AddMessagesToTask(ca::AddMessagesToTask {
-                        task_id: task_id.to_owned(),
-                        messages: vec![msg],
-                    })),
+                    action: Some(ca::Action::AppendToMessageContent(
+                        ca::AppendToMessageContent {
+                            task_id: task_id.to_owned(),
+                            message: Some(msg),
+                            mask: Some(mask),
+                        },
+                    )),
                 }],
             },
         )),
@@ -234,8 +243,8 @@ pub fn init_event(conversation_id: impl Into<String>) -> api::ResponseEvent {
         r#type: Some(api::response_event::Type::Init(
             api::response_event::StreamInit {
                 conversation_id: conversation_id.into(),
-                request_id: String::new(),
-                run_id: String::new(),
+                request_id: uuid::Uuid::new_v4().to_string(),
+                run_id: uuid::Uuid::new_v4().to_string(),
             },
         )),
     }
@@ -286,22 +295,38 @@ mod tests {
     }
 
     #[test]
+    fn test_init_event_generates_non_empty_request_and_run_ids() {
+        let ev = init_event("conv-abc");
+        match ev.r#type {
+            Some(api::response_event::Type::Init(init)) => {
+                assert!(!init.request_id.is_empty(), "request_id must be a generated UUID");
+                assert!(!init.run_id.is_empty(), "run_id must be a generated UUID");
+                assert_ne!(init.request_id, init.run_id, "request_id and run_id should be distinct");
+            }
+            other => panic!("expected Init, got {other:?}"),
+        }
+    }
+
+    #[test]
     fn test_text_delta_event_embeds_text() {
         let ev = text_delta_event("task-1", "msg-1", "hello");
         match ev.r#type {
             Some(api::response_event::Type::ClientActions(ca)) => {
                 let action = ca.actions.first().expect("expected an action");
                 match action.action.as_ref().expect("action present") {
-                    api::client_action::Action::AddMessagesToTask(add) => {
-                        let msg = add.messages.first().expect("one message");
-                        match msg.message.as_ref().expect("message present") {
+                    api::client_action::Action::AppendToMessageContent(append) => {
+                        let msg = append.message.as_ref().expect("message present");
+                        match msg.message.as_ref().expect("message variant present") {
                             api::message::Message::AgentOutput(ao) => {
                                 assert_eq!(ao.text, "hello");
                             }
                             other => panic!("expected AgentOutput, got {other:?}"),
                         }
+                        let mask = append.mask.as_ref().expect("mask present");
+                        assert_eq!(mask.paths, vec!["message.agent_output.text"]);
+                        assert_eq!(append.task_id, "task-1");
                     }
-                    other => panic!("expected AddMessagesToTask, got {other:?}"),
+                    other => panic!("expected AppendToMessageContent, got {other:?}"),
                 }
             }
             other => panic!("expected ClientActions, got {other:?}"),

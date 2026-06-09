@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use async_trait::async_trait;
 use futures::StreamExt;
 use serde::{Deserialize, Serialize};
@@ -7,12 +9,11 @@ use super::{MessageRole, ProviderAdapter, ProviderConfig, ProviderMessage, Provi
 use super::{finished_event, init_event, text_delta_event};
 
 pub struct AnthropicAdapter {
-    client: reqwest::Client,
+    client: Arc<http_client::Client>,
 }
 
 impl AnthropicAdapter {
-    /// Production constructor — caller must supply an allowlist-enforced client (ADR-0002).
-    pub fn with_client(client: reqwest::Client) -> Self {
+    pub fn with_client(client: Arc<http_client::Client>) -> Self {
         Self { client }
     }
 }
@@ -21,7 +22,7 @@ impl AnthropicAdapter {
 impl AnthropicAdapter {
     pub fn new() -> Self {
         Self {
-            client: reqwest::Client::new(),
+            client: Arc::new(http_client::Client::new()),
         }
     }
 }
@@ -283,7 +284,7 @@ mod tests {
             .create_async()
             .await;
 
-        let adapter = AnthropicAdapter::with_client(reqwest::Client::new());
+        let adapter = AnthropicAdapter::new();
         let config = super::ProviderConfig {
             base_url: server.url(),
             api_key: "test-key".into(),
@@ -311,10 +312,10 @@ mod tests {
                         ev.r#type
                     {
                         for action in ca.actions {
-                            if let Some(warp_multi_agent_api::client_action::Action::AddMessagesToTask(add)) =
+                            if let Some(warp_multi_agent_api::client_action::Action::AppendToMessageContent(append)) =
                                 action.action
                             {
-                                for msg in add.messages {
+                                if let Some(msg) = append.message {
                                     if let Some(warp_multi_agent_api::message::Message::AgentOutput(ao)) =
                                         msg.message
                                     {
@@ -342,7 +343,7 @@ mod tests {
             .create_async()
             .await;
 
-        let adapter = AnthropicAdapter::with_client(reqwest::Client::new());
+        let adapter = AnthropicAdapter::new();
         let config = super::ProviderConfig {
             base_url: server.url(),
             api_key: "bad-key".into(),
@@ -355,5 +356,69 @@ mod tests {
             matches!(result, Err(super::ProviderError::Http { status: 403, .. })),
             "expected Http(403) error"
         );
+    }
+
+    #[tokio::test]
+    async fn test_stream_residual_bytes_without_trailing_newline() {
+        // A body that ends mid-block (no trailing "\n\n") is genuinely incomplete
+        // under Anthropic's double-newline framing.  The adapter must not panic
+        // or emit a spurious parse error — it silently discards the partial block
+        // and still emits the terminal Finished event.
+        let mut server = mockito::Server::new_async().await;
+        let sse_body = concat!(
+            "event: content_block_delta\n",
+            "data: {\"type\":\"content_block_delta\",\"index\":0,",
+            "\"delta\":{\"type\":\"text_delta\",\"text\":\"complete\"}}\n\n",
+            // Truncated block — no closing "\n\n"
+            "event: content_block_delta\n",
+            "data: {\"type\":\"content_block_delta\",\"index\":0,",
+            "\"delta\":{\"type\":\"text_delta\",\"text\":\"truncated",
+        );
+        let _mock = server
+            .mock("POST", "/v1/messages")
+            .with_status(200)
+            .with_header("content-type", "text/event-stream")
+            .with_body(sse_body)
+            .create_async()
+            .await;
+
+        let adapter = AnthropicAdapter::new();
+        let config = super::ProviderConfig {
+            base_url: server.url(),
+            api_key: "key".into(),
+            model: "claude-3-5-sonnet-20241022".into(),
+            max_tokens: None,
+        };
+        let mut stream = adapter
+            .stream(&config, vec![super::ProviderMessage {
+                role: super::MessageRole::User,
+                content: "hi".into(),
+            }])
+            .await
+            .expect("stream should open");
+
+        let mut texts = Vec::new();
+        let mut saw_error = false;
+        while let Some(ev) = stream.next().await {
+            match ev {
+                Err(_) => saw_error = true,
+                Ok(e) => {
+                    if let Some(warp_multi_agent_api::response_event::Type::ClientActions(ca)) = e.r#type {
+                        for action in ca.actions {
+                            if let Some(warp_multi_agent_api::client_action::Action::AppendToMessageContent(append)) = action.action {
+                                if let Some(msg) = append.message {
+                                    if let Some(warp_multi_agent_api::message::Message::AgentOutput(ao)) = msg.message {
+                                        texts.push(ao.text);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        assert!(!saw_error, "truncated trailing block must not produce a parse error");
+        assert_eq!(texts, vec!["complete"], "only the complete block should be emitted");
     }
 }

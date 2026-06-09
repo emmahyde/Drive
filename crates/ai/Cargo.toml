@@ -52,7 +52,8 @@ thiserror.workspace = true
 tokio = { workspace = true, features = ["rt"] }
 futures.workspace = true
 async-stream.workspace = true
-reqwest = { workspace = true, features = ["json", "stream"] }
+http_client.workspace = true
+reqwest.workspace = true
 generic-array = "0.14.7"
 derivative.workspace = true
 warp_core.workspace = true

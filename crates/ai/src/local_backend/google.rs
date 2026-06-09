@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use async_trait::async_trait;
 use futures::StreamExt;
 use serde::{Deserialize, Serialize};
@@ -7,12 +9,11 @@ use super::{MessageRole, ProviderAdapter, ProviderConfig, ProviderMessage, Provi
 use super::{finished_event, init_event, text_delta_event};
 
 pub struct GoogleAdapter {
-    client: reqwest::Client,
+    client: Arc<http_client::Client>,
 }
 
 impl GoogleAdapter {
-    /// Production constructor — caller must supply an allowlist-enforced client (ADR-0002).
-    pub fn with_client(client: reqwest::Client) -> Self {
+    pub fn with_client(client: Arc<http_client::Client>) -> Self {
         Self { client }
     }
 }
@@ -21,7 +22,7 @@ impl GoogleAdapter {
 impl GoogleAdapter {
     pub fn new() -> Self {
         Self {
-            client: reqwest::Client::new(),
+            client: Arc::new(http_client::Client::new()),
         }
     }
 }
@@ -280,7 +281,7 @@ mod tests {
             .create_async()
             .await;
 
-        let adapter = GoogleAdapter::with_client(reqwest::Client::new());
+        let adapter = GoogleAdapter::new();
         let config = super::ProviderConfig {
             base_url: server.url(),
             api_key: "test-key".into(),
@@ -308,10 +309,10 @@ mod tests {
                         ev.r#type
                     {
                         for action in ca.actions {
-                            if let Some(warp_multi_agent_api::client_action::Action::AddMessagesToTask(add)) =
+                            if let Some(warp_multi_agent_api::client_action::Action::AppendToMessageContent(append)) =
                                 action.action
                             {
-                                for msg in add.messages {
+                                if let Some(msg) = append.message {
                                     if let Some(warp_multi_agent_api::message::Message::AgentOutput(ao)) =
                                         msg.message
                                     {
@@ -342,7 +343,7 @@ mod tests {
             .create_async()
             .await;
 
-        let adapter = GoogleAdapter::with_client(reqwest::Client::new());
+        let adapter = GoogleAdapter::new();
         let config = super::ProviderConfig {
             base_url: server.url(),
             api_key: "test-key".into(),
@@ -373,7 +374,7 @@ mod tests {
             .create_async()
             .await;
 
-        let adapter = GoogleAdapter::with_client(reqwest::Client::new());
+        let adapter = GoogleAdapter::new();
         let config = super::ProviderConfig {
             base_url: server.url(),
             api_key: "key".into(),
@@ -393,8 +394,8 @@ mod tests {
             if let Ok(e) = ev {
                 if let Some(warp_multi_agent_api::response_event::Type::ClientActions(ca)) = e.r#type {
                     for action in ca.actions {
-                        if let Some(warp_multi_agent_api::client_action::Action::AddMessagesToTask(add)) = action.action {
-                            for msg in add.messages {
+                        if let Some(warp_multi_agent_api::client_action::Action::AppendToMessageContent(append)) = action.action {
+                            if let Some(msg) = append.message {
                                 if let Some(warp_multi_agent_api::message::Message::AgentOutput(ao)) = msg.message {
                                     texts.push(ao.text);
                                 }
