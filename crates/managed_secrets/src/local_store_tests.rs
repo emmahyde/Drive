@@ -210,3 +210,30 @@ fn store_file_has_mode_0600_after_flush() {
         "store file must be owner-read/write only (got {mode:#o})"
     );
 }
+
+/// Verify that the on-disk store file does not contain the plaintext secret value.
+/// This is the correctness side of the Zeroizing<Vec<u8>> fix: if `flush()` wrote
+/// plaintext instead of ciphertext, the secret would appear verbatim in the file.
+#[test]
+fn flush_does_not_write_plaintext_to_disk() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("secrets.enc");
+    let key = LocalSecretsStore::generate_key();
+    let secret = "s3cr3t-value-must-not-appear-on-disk";
+
+    let mut store = LocalSecretsStore::open(path.clone(), key).expect("open");
+    store
+        .insert(
+            "SENTINEL".to_string(),
+            ManagedSecretValue::raw_value(secret),
+            None,
+        )
+        .expect("insert");
+
+    let raw = std::fs::read(&path).expect("read file");
+    // The file is AES-256-GCM ciphertext; the secret plaintext must not appear.
+    assert!(
+        !raw.windows(secret.len()).any(|w| w == secret.as_bytes()),
+        "plaintext secret found in encrypted store file — flush() is not encrypting correctly"
+    );
+}

@@ -864,6 +864,18 @@ mod origin_tests {
     }
 }
 
+/// Known telemetry and Warp-cloud hosts that must never be contacted on a Drive build (ADR-0002).
+/// Shared between production guard logic and unit tests so the two lists cannot drift.
+#[cfg_attr(not(feature = "test-util"), allow(dead_code))]
+pub(crate) const EGRESS_FORBIDDEN_HOSTS: &[&str] = &[
+    "rtc.app.warp.dev",
+    "sessions.app.warp.dev",
+    "identitytoolkit.googleapis.com",
+    "securetoken.googleapis.com",
+    "sts.googleapis.com",
+    "iamcredentials.googleapis.com",
+];
+
 #[cfg(test)]
 mod egress_audit_tests {
     use std::sync::{Arc, Mutex};
@@ -911,14 +923,6 @@ mod egress_audit_tests {
     #[cfg(feature = "test-util")]
     #[test]
     fn before_request_sent_hook_records_url_and_no_forbidden_host_appears() {
-        const FORBIDDEN: &[&str] = &[
-            "rtc.app.warp.dev",
-            "sessions.app.warp.dev",
-            "identitytoolkit.googleapis.com",
-            "securetoken.googleapis.com",
-            "sts.googleapis.com",
-            "iamcredentials.googleapis.com",
-        ];
         const ALLOWED_HOST: &str = "example.com";
 
         let contacted: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
@@ -945,7 +949,7 @@ mod egress_audit_tests {
         );
         for host in seen.iter() {
             assert!(
-                !FORBIDDEN.contains(&host.as_str()),
+                !EGRESS_FORBIDDEN_HOSTS.contains(&host.as_str()),
                 "hook contacted forbidden host {host:?} (ADR-0002)"
             );
         }

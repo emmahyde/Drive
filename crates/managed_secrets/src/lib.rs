@@ -1,7 +1,7 @@
 mod envelope;
 mod gcp;
-pub mod local_client;
-pub mod local_store;
+pub(crate) mod local_client;
+pub(crate) mod local_store;
 mod manager;
 mod secret_value;
 pub mod types;

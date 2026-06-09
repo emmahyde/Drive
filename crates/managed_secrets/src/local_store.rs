@@ -29,13 +29,13 @@ pub enum StoreError {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SecretEntry {
-    pub value: ManagedSecretValue,
-    pub description: Option<String>,
+pub(crate) struct SecretEntry {
+    pub(crate) value: ManagedSecretValue,
+    pub(crate) description: Option<String>,
     /// RFC 3339 creation timestamp.
-    pub created_at: String,
+    pub(crate) created_at: String,
     /// RFC 3339 last-updated timestamp.
-    pub updated_at: String,
+    pub(crate) updated_at: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Default)]
@@ -46,7 +46,7 @@ struct StoreContents {
 /// Wire format: `nonce (12 bytes) || AES-256-GCM ciphertext`.
 const NONCE_LEN: usize = 12;
 #[derive(Debug)]
-pub struct LocalSecretsStore {
+pub(crate) struct LocalSecretsStore {
     path: PathBuf,
     key: Zeroizing<StoreKey>,
     contents: StoreContents,
@@ -81,6 +81,10 @@ impl LocalSecretsStore {
 
     pub fn get(&self, name: &str) -> Result<Option<&SecretEntry>, StoreError> {
         Ok(self.contents.entries.get(name))
+    }
+
+    pub(crate) fn entries(&self) -> impl Iterator<Item = (&str, &SecretEntry)> {
+        self.contents.entries.iter().map(|(k, v)| (k.as_str(), v))
     }
 
     /// Overwrites any existing entry with the same name.
@@ -136,8 +140,8 @@ impl LocalSecretsStore {
     fn flush(&self) -> Result<(), StoreError> {
         use std::io::Write as _;
 
-        let plaintext = serde_json::to_vec(&self.contents)?;
-        let ciphertext = encrypt(&plaintext, &self.key)?;
+        let plaintext = Zeroizing::new(serde_json::to_vec(&self.contents)?);
+        let ciphertext = encrypt(&*plaintext, &self.key)?;
 
         let parent = self.path.parent().unwrap_or_else(|| std::path::Path::new("."));
         let mut tmp = tempfile::NamedTempFile::new_in(parent)?;

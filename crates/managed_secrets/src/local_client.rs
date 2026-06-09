@@ -11,7 +11,7 @@ use crate::secret_value::ManagedSecretValue;
 /// in `LocalSecretManager` hold no `MutexGuard` across an await point, so single-
 /// threaded usage is safe. If promoted to a multi-threaded tokio runtime, switch to
 /// `tokio::sync::Mutex` and make the methods async.
-pub struct LocalSecretsClient {
+pub(crate) struct LocalSecretsClient {
     store: Mutex<LocalSecretsStore>,
 }
 
@@ -59,14 +59,7 @@ impl LocalSecretsClient {
 
     pub fn get_all(&self) -> Result<HashMap<String, ManagedSecretValue>, StoreError> {
         let store = self.lock_store()?;
-        let names = store.list()?;
-        let mut out = HashMap::with_capacity(names.len());
-        for name in names {
-            if let Some(entry) = store.get(&name)? {
-                out.insert(name, entry.value.clone());
-            }
-        }
-        Ok(out)
+        Ok(store.entries().map(|(k, e)| (k.to_owned(), e.value.clone())).collect())
     }
 
     pub fn get_one(&self, name: &str) -> Result<Option<ManagedSecretValue>, StoreError> {
