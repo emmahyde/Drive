@@ -38,7 +38,8 @@ mod tests {
 
     struct NullBackend;
 
-    #[async_trait]
+    #[cfg_attr(not(target_family = "wasm"), async_trait)]
+    #[cfg_attr(target_family = "wasm", async_trait(?Send))]
     impl LocalProviderBackend for NullBackend {
         async fn stream_request(&self, _params: BackendParams) -> ProviderStream {
             Box::pin(futures::stream::empty())

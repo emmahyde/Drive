@@ -20,13 +20,11 @@ pub async fn generate_multi_agent_output_local(
         redaction::redact_inputs(&mut params.input);
     }
 
-    let input = convert_input(params.input)?;
-
     let request = api::Request {
         task_context: Some(api::request::TaskContext {
             tasks: params.tasks,
         }),
-        input: Some(input),
+        input: Some(convert_input(params.input)?),
         settings: Some(api::request::Settings {
             model_config: Some(api::request::settings::ModelConfig {
                 base: params.model.into(),
