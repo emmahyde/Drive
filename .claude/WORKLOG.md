@@ -1,5 +1,33 @@
 # WORKLOG — wave1/1.3-sync-strip
 
+## Round-5 open-issue closure (2026-06-09)
+
+### Issues reviewed
+Both items listed as open issues were confirmed to be correctly disposed — no code change required.
+
+1. **`test_retry_all_failed_does_not_set_in_flight` requires warpui/Metal (deferred)**
+   - Test is present at `app/src/drive/index_tests.rs:249`.
+   - Logic is correct: asserts `!has_pending_content_changes()` after `retry_all_failed`,
+     confirming no InFlight state is set when the transport is stripped (ADR-0006).
+   - Blockage is the Metal shader compiler (`app` crate → `warpui` → Metal), confirmed
+     via `cargo tree -p app -i warpui`. Disposition: deferred-metal-blocked, will execute
+     when full Xcode is available.
+
+2. **`object_client` field in `UpdateManager` dead weight; full removal is Wave 2**
+   - Comment `// NoopObjectClient — transport removed (ADR-0006); Wave 2 will drop this field`
+     is present at `app/src/server/cloud_objects/update_manager.rs:191`.
+   - Field retention is intentional: removing it requires updating all call sites
+     (`move_object_to_folder`, `trash_object`, etc.) which are Wave 2 scope.
+
+### Verification (2026-06-09)
+- `cargo check -p http_client` — green
+- `cargo test -p http_client` — 7 passed (includes egress audit tests)
+- `cargo check -p cloud_object_client` — green
+- `cargo test -p cloud_object_client` — 1 passed
+- `cargo check -p cloud_objects` — green
+- `cargo check -p cloud_object_models` — green
+- `cargo check -p cloud_object_persistence` — green
+
 ## Round-4 defect fixes (2026-06-09)
 
 ### Defects addressed
