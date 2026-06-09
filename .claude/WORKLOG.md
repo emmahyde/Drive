@@ -387,3 +387,28 @@ explicit `firebase_auth_api_key.is_empty()` assertion as standing guard.
 **Test results:** `cargo test -p drive_providers` — 27 passed, 0 failed. `cargo test -p http_client` — 5 zero-egress tests passed (including 2 new provider-host tests).
 
 **Commit:** 9ce152a
+
+## 2026-06-09 — Validate-and-fix 2.2-providers (open issues closure)
+
+**Issues addressed:**
+
+1. **reqwest prod dep** — `ProviderError::Network(reqwest::Error)` requires `reqwest` at compile
+   time even though no adapter stores a raw `reqwest::Client`. The defect intent is met; moving to
+   `Box<dyn Error>` is a Wave 2.3 API-break follow-up. Documented with a WHY comment in
+   `crates/ai/src/local_backend/error.rs` and in `docs/adr/0003-ai-transport-byok.md`
+   (Implementation notes section). No code change — doc fix only.
+
+2. **FieldMask path not proto-validated** — added `#[ignore = "Wave 2.3: proto FieldMask path
+   validation against real task store"]` sentinel test in `crates/ai/src/local_backend/mod.rs`.
+   The path `"message.agent_output.text"` is derived from proto field naming conventions
+   (`app/src/ai/agent/conversation.rs:2852`); a real integration test against the task store is
+   deferred to Wave 2.3. Cross-referenced in ADR-0003.
+
+**Files changed:**
+- `crates/ai/src/local_backend/error.rs` — WHY comment on reqwest prod dep
+- `crates/ai/src/local_backend/mod.rs` — Wave 2.3 `#[ignore]` sentinel test
+- `docs/adr/0003-ai-transport-byok.md` — Implementation notes section added
+
+**Test results:** `cargo test -p ai` — 282 passed, 1 ignored, 0 failed. `cargo test -p http_client --features test-util` — 9 passed (lib) + 5 passed (zero_egress).
+
+**Commit:** 8acadcb
