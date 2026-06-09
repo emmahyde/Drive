@@ -12,7 +12,6 @@ use warp_core::features::FeatureFlag;
 use warp_graphql::mutations::create_anonymous_user::{
     AnonymousUserType, CreateAnonymousUserResult,
 };
-use warp_server_auth::user::persistence::PersistedUser;
 use warpui::clipboard::ClipboardContent;
 use warpui::{Entity, ModelContext, SingletonEntity, UpdateModel};
 
@@ -529,19 +528,9 @@ impl AuthManager {
     /// based on the current auth state.
     fn persist(&self, ctx: &mut ModelContext<Self>) {
         match self.auth_state.persist_action() {
-            PersistAction::Persist(persisted_user) => {
-                if persisted_user.auth_tokens.refresh_token.is_empty() {
-                    log::warn!("Skipping user persistence due to empty refresh token");
-                    return;
-                }
-                let _ = persisted_user.write_to_secure_storage(ctx).map_err(|err| {
-                    log::warn!("Unable to persist user to secure storage: {err:?}");
-                });
-            }
             PersistAction::Remove => {
-                let _ = PersistedUser::remove_from_secure_storage(ctx).map_err(|err| {
-                    log::warn!("Unable to clear user from secure storage: {err:?}");
-                });
+                // Drive: no-op; Firebase keychain path removed per ADR-0004.
+                log::debug!("persist_action: Remove (no-op in Drive)");
             }
             PersistAction::DoNothing => {}
         }

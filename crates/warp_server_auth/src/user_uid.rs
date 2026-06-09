@@ -6,6 +6,10 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 pub const TEST_USER_EMAIL: &str = "test_user@warp.dev";
 pub const TEST_USER_UID: &str = "test_user_uid";
 
+/// Permanent local user identity used by Drive (no account required).
+pub const LOCAL_USER_UID: &str = "local";
+pub const LOCAL_USER_EMAIL: &str = "local@drive.local";
+
 /// UserUid represents the unique identifier for a user. Currently, this is a Firebase UID.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct UserUid(lasso::Spur);
@@ -34,13 +38,6 @@ impl UserUid {
         self.as_str().to_string()
     }
 }
-
-impl From<UserUid> for cynic::Id {
-    fn from(user_uid: UserUid) -> Self {
-        cynic::Id::new(user_uid.as_str())
-    }
-}
-
 impl fmt::Display for UserUid {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())

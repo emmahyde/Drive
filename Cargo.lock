@@ -15117,7 +15117,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
- "cynic",
  "lasso",
  "log",
  "parking_lot",
@@ -15126,8 +15125,6 @@ dependencies = [
  "thiserror 2.0.17",
  "uuid",
  "warp_core",
- "warp_graphql",
- "warp_managed_secrets",
  "warpui_core",
  "warpui_extras",
 ]
