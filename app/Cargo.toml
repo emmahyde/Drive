@@ -483,7 +483,6 @@ crash_reporting = [
     "dep:sentry-log",
     "dep:minidumper",
     "dep:crash-handler",
-    "warp_logging/crash_reporting",
     "ai/crash_reporting",
 ]
 creating_shared_sessions = []
