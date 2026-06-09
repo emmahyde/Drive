@@ -1,6 +1,6 @@
 # ADR-0011: MCP host — full current-protocol client coverage, phased, consent-gated sampling
 
-- **Status:** Proposed (drafted solo 2026-06-09, awaiting grill/sign-off)
+- **Status:** Accepted
 - **Date:** 2026-06-09
 - **Deciders:** project author
 

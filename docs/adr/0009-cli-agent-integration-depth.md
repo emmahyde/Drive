@@ -1,6 +1,6 @@
 # ADR-0009: Multi-agent CLI integration — harness chassis + richest structured surface per agent
 
-- **Status:** Proposed (drafted solo 2026-06-09, awaiting grill/sign-off)
+- **Status:** Accepted
 - **Date:** 2026-06-09
 - **Deciders:** project author
 

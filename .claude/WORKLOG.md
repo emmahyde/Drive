@@ -654,3 +654,8 @@ explicit `firebase_auth_api_key.is_empty()` assertion as standing guard.
   - 0011 MCP: full current-protocol client coverage, Tier 1 prompts/roots/subscriptions, Tier 2 elicitation + consent-gated sampling (ADR-0014 budgets).
 - Evidence re-verified at cite time: mcp/runtime.rs:320-321 (tools+resources only), mcp/Cargo.toml rmcp features, harness exec/transcript anchors, skills subsystem (skill_manager.rs:54), ~/.agents/AGENTS.md rule path.
 - Updated adr/README.md index (Needs-grill → Proposed) and SPEC §5.3–5.5 scaffold notes to point at the proposed decisions. ADR-0015 Linux thread still Needs-grill.
+
+## 2026-06-09 — ADRs 0009/0010/0011 Accepted
+- User signed off on the three drafted ADRs; statuses flipped Proposed → Accepted in each ADR + index.
+- Reconciled doc set: SPEC header/§3 non-goals/§5.3–5.5 notes and PRD §6.3–6.5 grill flags now reference the accepted decisions; also cleared the stale §6.2 GRILL flag (ADR-0003 long since Accepted + implemented).
+- Remaining Needs-grill: only ADR-0015's Linux secure_storage fallback thread.

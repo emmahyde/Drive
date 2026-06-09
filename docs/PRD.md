@@ -40,10 +40,10 @@ Drive is a local-first, privacy-respecting agentic terminal: a fork of the open-
 *[To be written — grouped]*
 
 - **6.1 Terminal core** — blocks, PTY, shell integration, GPU rendering.
-- **6.2 Native AI integration (BYOK direct-to-provider)** — ⚠️ **GRILL**: depends on the AI-transport re-architecture (ADR-0003); needs the AI map.
-- **6.3 CLI-agent hosting (Claude Code / Codex / pi)** — ⚠️ **GRILL**: integration depth & the "same quality" parity bar (ADR-0009).
-- **6.4 MCP (first-class, full protocol)** — ⚠️ **GRILL**: scope vs Warp's `mcp` crate; which capabilities (sampling / elicitation / roots / resource subscriptions) (ADR-0011).
-- **6.5 Agent assets + skill manager** — ⚠️ **GRILL**: what "loaded into the environment" concretely enables (ADR-0010).
+- **6.2 Native AI integration (BYOK direct-to-provider)** — decided in ADR-0003; implemented in Wave 2 (SPEC §5.2).
+- **6.3 CLI-agent hosting (Claude Code / Codex / pi)** — decided in ADR-0009 (harness chassis + per-agent richest verified surface; parity bar defined).
+- **6.4 MCP (first-class, full protocol)** — decided in ADR-0011 (full coverage, two tiers; consent-gated sampling).
+- **6.5 Agent assets + skill manager** — decided in ADR-0010 (discover in place, load natively, manage in-app).
 - **6.6 Secrets** — first-class local secrets/vault; de-couple `managed_secrets` from GCP.
 - **6.7 Config & auth inheritance** — shell dotfiles/env, CLI-agent creds, MCP configs.
 

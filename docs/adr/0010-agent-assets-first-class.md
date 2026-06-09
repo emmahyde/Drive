@@ -1,6 +1,6 @@
 # ADR-0010: Agent assets — discover in place, load natively, manage in-app
 
-- **Status:** Proposed (drafted solo 2026-06-09, awaiting grill/sign-off)
+- **Status:** Accepted
 - **Date:** 2026-06-09
 - **Deciders:** project author
 
