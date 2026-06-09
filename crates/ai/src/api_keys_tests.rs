@@ -334,3 +334,72 @@ fn api_keys_for_request_none_for_custom_endpoints_only() {
     });
     assert!(mgr.api_keys_for_request(true, false).is_none());
 }
+
+#[test]
+fn api_key_manager_set_keys_reflected_in_memory() {
+    warpui_core::App::test((), |mut app| async move {
+        app.update(|ctx| {
+            warpui_extras::secure_storage::register_noop("test-drive", ctx);
+            ctx.add_singleton_model(ApiKeyManager::new);
+        });
+
+        app.update(|ctx| {
+            let mut mgr = ApiKeyManager::handle(ctx);
+            mgr.update(ctx, |m, ctx| {
+                m.set_openai_key(Some("sk-test-123".into()), ctx);
+                m.set_anthropic_key(Some("sk-ant-abc".into()), ctx);
+            });
+        });
+
+        app.read(|ctx| {
+            let mgr = ApiKeyManager::handle(ctx);
+            let keys = mgr.as_ref(ctx).keys();
+            assert_eq!(keys.openai.as_deref(), Some("sk-test-123"));
+            assert_eq!(keys.anthropic.as_deref(), Some("sk-ant-abc"));
+            assert!(keys.google.is_none());
+        });
+    });
+}
+
+#[test]
+fn api_key_manager_clear_key_removes_it() {
+    warpui_core::App::test((), |mut app| async move {
+        app.update(|ctx| {
+            warpui_extras::secure_storage::register_noop("test-drive", ctx);
+            ctx.add_singleton_model(ApiKeyManager::new);
+        });
+
+        app.update(|ctx| {
+            let mut mgr = ApiKeyManager::handle(ctx);
+            mgr.update(ctx, |m, ctx| m.set_openai_key(Some("sk-test".into()), ctx));
+        });
+        app.update(|ctx| {
+            let mut mgr = ApiKeyManager::handle(ctx);
+            mgr.update(ctx, |m, ctx| m.set_openai_key(None, ctx));
+        });
+
+        app.read(|ctx| {
+            let mgr = ApiKeyManager::handle(ctx);
+            assert!(mgr.as_ref(ctx).keys().openai.is_none());
+        });
+    });
+}
+
+#[test]
+fn api_key_manager_json_serde_round_trip() {
+    let original = ApiKeys {
+        openai: Some("sk-openai".into()),
+        anthropic: Some("sk-ant".into()),
+        google: Some("AIzaSy".into()),
+        open_router: Some("sk-or".into()),
+        custom_endpoints: vec![endpoint_with_keys(
+            "ep",
+            "https://custom.io/v1",
+            "ep-key",
+            &[("model-x", Some("alias-x"), "uuid-1")],
+        )],
+    };
+    let json = serde_json::to_string(&original).unwrap();
+    let restored: ApiKeys = serde_json::from_str(&json).unwrap();
+    assert_eq!(original, restored, "ApiKeys must survive JSON round-trip (the secure_storage path)");
+}

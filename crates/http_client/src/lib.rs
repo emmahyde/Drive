@@ -868,12 +868,16 @@ mod origin_tests {
 /// Shared between production guard logic and unit tests so the two lists cannot drift.
 #[cfg_attr(not(feature = "test-util"), allow(dead_code))]
 pub(crate) const EGRESS_FORBIDDEN_HOSTS: &[&str] = &[
+    "app.warp.dev",
     "rtc.app.warp.dev",
     "sessions.app.warp.dev",
+    "releases.warp.dev",
+    "api.github.com",
     "identitytoolkit.googleapis.com",
     "securetoken.googleapis.com",
     "sts.googleapis.com",
     "iamcredentials.googleapis.com",
+    "sts.amazonaws.com",
 ];
 
 #[cfg(test)]
@@ -915,6 +919,21 @@ mod egress_audit_tests {
             assert!(
                 !is_warp_server_origin(&url),
                 "{raw} must not match warp-server origin"
+            );
+        }
+    }
+
+    #[test]
+    fn no_managed_secrets_gcp_egress_in_forbidden_list() {
+        let must_be_blocked = [
+            "iamcredentials.googleapis.com",
+            "sts.googleapis.com",
+            "sts.amazonaws.com",
+        ];
+        for host in must_be_blocked {
+            assert!(
+                EGRESS_FORBIDDEN_HOSTS.contains(&host),
+                "{host} must be in EGRESS_FORBIDDEN_HOSTS (deleted managed_secrets GCP egress)"
             );
         }
     }

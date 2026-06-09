@@ -6,14 +6,10 @@ use std::time::Duration;
 
 use anyhow::Context;
 use tempfile::{Builder, NamedTempFile};
-use vec1::Vec1;
-use warp_core::safe_info;
-use warp_managed_secrets::ManagedSecretManager;
-use warpui::{ModelSpawner, SingletonEntity};
+use warpui::ModelSpawner;
 
 use super::super::terminal::TerminalDriver;
 use super::{CloudProvider, CloudProviderSetupError, Result};
-use crate::ai::aws_credentials::aws_role_session_name;
 use crate::ai::cloud_environments::AwsProviderConfig;
 
 /// Default duration for OIDC identity tokens issued for cloud provider auth.
@@ -77,47 +73,12 @@ impl CloudProvider for AwsCloudProvider {
         &mut self,
         spawner: ModelSpawner<TerminalDriver>,
     ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + '_>> {
-        Box::pin(async move {
-            let token_file_path = self.token_file.path();
-            safe_info!(
-                safe: ("Setting up AWS cloud provider credentials"),
-                full: ("Setting up AWS cloud provider: role_arn={}, session={}", self.role_arn, self.session_name)
-            );
-
-            // 1. Issue an OIDC identity token.
-            let audience = AWS_AUDIENCE.to_string();
-            let duration = IDENTITY_TOKEN_DURATION;
-
-            // Use the scoped principal as the subject, since AWS can't match directly
-            // on the team claim.
-            let subject_template = Vec1::new("scoped_principal".into());
-            let token = spawner
-                .spawn(move |_, ctx| {
-                    ManagedSecretManager::handle(ctx)
-                        .as_ref(ctx)
-                        .issue_task_identity_token(
-                            warp_managed_secrets::client::IdentityTokenOptions {
-                                audience,
-                                requested_duration: duration,
-                                subject_template,
-                            },
-                        )
-                })
-                .await
-                .map_err(|err| CloudProviderSetupError::new(Self::PROVIDER_NAME, err))?
-                .await
-                .map_err(|err| CloudProviderSetupError::new(Self::PROVIDER_NAME, err))?;
-
-            // 2. Write the token to the pre-created temporary file.
-            async_fs::write(&token_file_path, token.token.as_bytes())
-                .await
-                .map_err(|err| CloudProviderSetupError::new(Self::PROVIDER_NAME, err))?;
-
-            safe_info!(
-                safe: ("AWS cloud provider setup complete"),
-                full: ("AWS cloud provider setup complete: token_file={}", token_file_path.display())
-            );
-            Ok(())
+        let _ = spawner;
+        Box::pin(async {
+            Err(CloudProviderSetupError::new(
+                Self::PROVIDER_NAME,
+                anyhow::anyhow!("AWS cloud provider via GCP OIDC federation is not supported in Drive"),
+            ))
         })
     }
 
