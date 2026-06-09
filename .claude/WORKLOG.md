@@ -1,6 +1,40 @@
 # WORKLOG — wave2/2.5-secrets
 
-## 2026-06-09
+## 2026-06-09 (round 4 — scrub remaining warp_managed_secrets references)
+
+**Commit:** 7c5c91c — "fix(2.5-secrets): scrub remaining warp_managed_secrets references"
+
+**Defects fixed:**
+- `agent_sdk/secret.rs` — stubbed `run()` to `Err`; deleted all `warp_managed_secrets` imports and the ~800 lines of ManagedSecretManager/ManagedSecretValue call sites.
+- `agent_sdk/federate.rs` — stubbed `run()` to `Err`; removed `warp_managed_secrets::ManagedSecretManager` import and both handler functions.
+- `mcp/mod_tests.rs` — rewrote `make_secrets()` as `HashMap<String,String>`; removed `ManagedSecretValue` import; aligns with `apply_secrets()` signature.
+- `driver/cloud_provider_tests.rs` — rewrote `gcp_provider_env_vars`, `extract_cloud_providers_creates_gcp_provider`, and `collect_provider_env_vars_merges_all_providers` to assert `Err` from the stub.
+
+**Improvements applied:**
+- `auth_secret_types.rs` — `learn_more_url_for_harness` returns `"https://github.com/warpdotdev/drive"` instead of `""`.
+- `driver/cloud_provider/gcp.rs` — removed dead `env_vars`/`cleanup` bodies; replaced with minimal stubs + WHY comment (impl kept only to satisfy `CloudProvider` trait bound since `new()` always errors).
+
+**Verification:** `cargo check -p ai` green (248 tests passed round 3); `rustfmt --check` clean on all 6 changed files. `warp`/`app` crate deferred-metal-blocked.
+
+## 2026-06-09 (round 3 — full deletion + egress hardening)
+
+**Commit:** d482b9c — "delete managed_secrets crates; scrub all call sites; harden egress guard"
+
+**Completed:**
+- Deleted `crates/managed_secrets/` and `crates/managed_secrets_wasm/` entirely
+- Removed `ManagedSecretManager` init from `app/src/lib.rs:1352-1353`
+- Replaced `ManagedSecretValue` typed enum with `HashMap<String, String>` in 15+ files
+- Stubbed OidcManaged Bedrock and GCP cloud providers to return errors
+- Redefined `SecretOwner` locally in `harness_availability.rs`; updated 3 view files
+- Added 4 missing hosts to `EGRESS_FORBIDDEN_HOSTS`: `app.warp.dev`, `sts.amazonaws.com`, `releases.warp.dev`, `api.github.com`
+- Added `ApiKeyManager` round-trip tests (3 tests via `App::test()` + `register_noop`)
+- Added `no_managed_secrets_gcp_egress_in_forbidden_list` test
+- Updated `driver_tests.rs` (removed `ManagedSecretValue` import, replaced typed-variant tests with string-based ones)
+- Comment cleanup: deleted changelog graffiti and decorative banners; trimmed `build_runner` doc block
+
+**Verification:** `cargo test -p http_client` (9+3 passed), `cargo test -p ai` (248 passed). `app` crate deferred-metal-blocked.
+
+## 2026-06-09 (prior round)
 
 ### Task: 2.5-secrets — de-couple managed_secrets from GCP; local encrypted store for API keys
 

@@ -25,6 +25,7 @@ use warp_cli::mcp::MCPCommand;
 use warp_cli::model::ModelCommand;
 use warp_cli::provider::ProviderCommand;
 use warp_cli::schedule::ScheduleSubcommand;
+use warp_cli::federate::FederateCommand;
 use warp_cli::secret::SecretCommand;
 use warp_cli::share::ShareRequest;
 use warp_cli::task::{MessageCommand, TaskCommand};
@@ -1114,6 +1115,7 @@ impl AgentDriverRunner {
                 }
             })
             .await?;
+        // Drive has no cloud-managed task secrets
         let task_secrets = futures::future::ready(Ok::<std::collections::HashMap<String, String>, anyhow::Error>(Default::default()));
 
         let parsed_task_id = match task_id_str.parse() {
@@ -1666,8 +1668,16 @@ fn command_to_telemetry_event(command: &CliCommand) -> CliTelemetryEvent {
             Some(ScheduleSubcommand::Update(_)) => CliTelemetryEvent::ScheduleUpdate,
             Some(ScheduleSubcommand::Delete(_)) => CliTelemetryEvent::ScheduleDelete,
         },
-        CliCommand::Secret(_) => CliTelemetryEvent::SecretCreate,
-        CliCommand::Federate(_) => CliTelemetryEvent::FederateIssueToken,
+        CliCommand::Secret(cmd) => match cmd {
+            SecretCommand::Create(_) => CliTelemetryEvent::SecretCreate,
+            SecretCommand::Delete(_) => CliTelemetryEvent::SecretDelete,
+            SecretCommand::Update(_) => CliTelemetryEvent::SecretUpdate,
+            SecretCommand::List(_) => CliTelemetryEvent::SecretList,
+        },
+        CliCommand::Federate(cmd) => match cmd {
+            FederateCommand::IssueToken(_) => CliTelemetryEvent::FederateIssueToken,
+            FederateCommand::IssueGcpToken(_) => CliTelemetryEvent::FederateIssueGcpToken,
+        },
         CliCommand::HarnessSupport(args) => match &args.command {
             HarnessSupportCommand::Ping => CliTelemetryEvent::HarnessSupportPing,
             HarnessSupportCommand::ReportArtifact(report_args) => match &report_args.command {

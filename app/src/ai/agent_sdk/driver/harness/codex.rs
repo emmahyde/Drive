@@ -522,10 +522,8 @@ fn prepare_codex_environment_config(
         None => log::info!("No OPENAI_API_KEY available; skipping Codex auth.json seed"),
     }
 
-    // Resolve the base URL directly from the typed OpenAI secret. This avoids
-    // leaking base_url into the child process environment and ensures we only
-    // apply it when the typed secret is the active API key source.
-    let openai_base_url = resolve_openai_base_url_from_secret(resolved_secrets, resolved_env_vars);
+    // Managed typed secrets not supported (SPEC §5.6); base URL comes from ApiKeyManager.
+    let openai_base_url: Option<String> = None;
 
     prepare_codex_config_toml(
         &codex_dir.join(CODEX_CONFIG_TOML_FILE_NAME),
@@ -644,21 +642,6 @@ fn resolve_openai_api_key(resolved_env_vars: &HashMap<OsString, OsString>) -> Op
         .map(|s| s.trim().to_owned())
         .filter(|s| !s.is_empty())
 }
-
-/// Returns the OpenAI base URL from the typed secret, if applicable.
-///
-/// The base URL is only used when the typed `OpenaiApiKey` secret is the active
-/// source of `OPENAI_API_KEY`. If a worker-injected process env already provides
-/// the API key, the typed-secret base URL is not applied (the worker controls
-/// both the key and endpoint).
-fn resolve_openai_base_url_from_secret(
-    _secrets: &HashMap<String, String>,
-    _resolved_env_vars: &HashMap<OsString, OsString>,
-) -> Option<String> {
-    // Managed typed secrets removed (SPEC §5.6); base URL comes from ApiKeyManager custom endpoints.
-    None
-}
-
 /// Edit `~/.codex/config.toml` via `toml_edit` to seed the harness defaults
 /// while preserving anything that might already exist there. We handle:
 /// - project trust: for a working dir and all of its git repo subdirectories,
