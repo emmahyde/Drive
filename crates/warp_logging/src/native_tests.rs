@@ -1,5 +1,13 @@
 use super::*;
 
+#[test]
+fn crash_reporting_feature_is_absent() {
+    assert!(
+        !cfg!(feature = "crash_reporting"),
+        "crash_reporting feature must not be enabled (ADR-0005)"
+    );
+}
+
 fn touch(dir: &Path, name: &str) -> PathBuf {
     let path = dir.join(name);
     File::create(&path).unwrap();

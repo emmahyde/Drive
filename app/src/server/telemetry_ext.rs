@@ -4,7 +4,7 @@ use warp_core::channel::{Channel, ChannelState};
 use warp_core::execution_mode;
 use warpui::telemetry::EventPayload;
 
-use super::telemetry::rudder_message::{
+use super::telemetry::telemetry_message::{
     BatchMessage as RudderBatchMessage, BatchMessageItem as RudderBatchMessageItem,
     Identify as RudderIdentify, Track as RudderTrack,
 };

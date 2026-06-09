@@ -70,6 +70,11 @@ pub struct Client {
     /// headers on outbound requests to the Warp staging server. Wired in by
     /// the app layer on IAP-enabled builds (staging).
     iap_token_provider: Option<Arc<dyn IapTokenProvider>>,
+
+    /// ADR-0002: default-deny host allowlist.  Empty = deny all non-localhost.
+    /// Populated only from user config (LLM endpoints, MCP servers); never pre-seeded.
+    /// Localhost / loopback addresses always pass regardless of this list.
+    egress_allowlist: Vec<String>,
 }
 
 /// Type for 'hook' functions to be executed prior to sending a request. A reference to the
@@ -80,6 +85,38 @@ pub type RequestHookFn = Box<dyn Fn(&reqwest::Request, &Option<String>) + 'stati
 /// Type for 'hook' functions to be executed after receiving a response. The sole argument is a
 /// reference to the inbound response object.
 pub type ResponseHookFn = Box<dyn Fn(&reqwest::Response) + 'static + Send + Sync>;
+
+/// Errors returned by [`Client::execute`].
+#[derive(Debug)]
+pub enum ClientError {
+    /// The destination host is not in the egress allowlist (ADR-0002).
+    EgressDenied(String),
+    Reqwest(reqwest::Error),
+}
+
+impl fmt::Display for ClientError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EgressDenied(host) => write!(f, "egress denied: '{host}' not in allowlist (ADR-0002)"),
+            Self::Reqwest(e) => e.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for ClientError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Reqwest(e) => Some(e),
+            Self::EgressDenied(_) => None,
+        }
+    }
+}
+
+impl From<reqwest::Error> for ClientError {
+    fn from(e: reqwest::Error) -> Self {
+        Self::Reqwest(e)
+    }
+}
 
 cfg_if::cfg_if! {
     if #[cfg(target_family = "wasm")] {
@@ -166,7 +203,14 @@ impl Client {
             before_request_sent: None,
             after_response_received: None,
             iap_token_provider: None,
+            egress_allowlist: Vec::new(),
         })
+    }
+
+    /// Replaces the egress allowlist (ADR-0002). Only user-configured hosts
+    /// (LLM endpoints, MCP servers) belong here; never default to Warp infra.
+    pub fn set_egress_allowlist(&mut self, hosts: Vec<String>) {
+        self.egress_allowlist = hosts;
     }
 
     pub fn set_before_request_fn(&mut self, hook_fn: RequestHookFn) {
@@ -348,17 +392,28 @@ impl Client {
         builder
     }
 
-    pub async fn execute(&self, request: Request) -> reqwest::Result<Response> {
+    pub async fn execute(&self, request: Request) -> Result<Response, ClientError> {
         self.execute_inner(request).await
     }
 
     /// Core request execution logic shared by all platforms.
-    async fn execute_inner(&self, request: Request) -> reqwest::Result<Response> {
+    async fn execute_inner(&self, request: Request) -> Result<Response, ClientError> {
         let Request {
             wrapped: request,
             serialized_payload,
             prevent_sleep_reason,
         } = request;
+
+        // ADR-0002: default-deny egress. Localhost always passes; every other
+        // host must appear in the user-configured allowlist.
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(host) = request.url().host_str() {
+            let is_loopback = matches!(host, "localhost" | "127.0.0.1" | "::1")
+                || host.ends_with(".localhost");
+            if !is_loopback && !self.egress_allowlist.iter().any(|h| h == host) {
+                return Err(ClientError::EgressDenied(host.to_owned()));
+            }
+        }
 
         if let Some(before_response_send_fn) = &self.before_request_sent {
             before_response_send_fn(&request, &serialized_payload);
@@ -410,7 +465,7 @@ impl<'a> RequestBuilder<'a> {
         (self.client, request)
     }
 
-    pub async fn send(self) -> reqwest::Result<Response> {
+    pub async fn send(self) -> Result<Response, ClientError> {
         let (client, request) = self.build_split();
         client.execute(request?).await
     }
@@ -750,7 +805,15 @@ impl<'c> oauth2::AsyncHttpClient<'c> for Client {
                 .builder(builder, include_warp_headers, iap_token)
                 .send()
                 .await
-                .map_err(Box::new)?;
+                .map_err(|e| match e {
+                    ClientError::Reqwest(re) => oauth2::HttpClientError::Reqwest(Box::new(re)),
+                    ClientError::EgressDenied(host) => oauth2::HttpClientError::Io(
+                        std::io::Error::new(
+                            std::io::ErrorKind::PermissionDenied,
+                            format!("egress denied: '{host}' not in allowlist (ADR-0002)"),
+                        )
+                    ),
+                })?;
 
             let mut builder = ::http::Response::builder().status(response.status());
 

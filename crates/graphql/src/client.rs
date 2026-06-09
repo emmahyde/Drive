@@ -42,6 +42,9 @@ pub enum GraphQLError {
     /// Encountered an error while sending the request.
     #[error("error sending request")]
     RequestError(#[source] reqwest::Error),
+    /// Request blocked by the egress allowlist (ADR-0002).
+    #[error("egress denied: {0}")]
+    EgressDenied(String),
     /// Not authorized to talk to the staging server.
     #[error("not authorized for staging")]
     StagingAccessBlocked,
@@ -129,7 +132,10 @@ where
     let response = client
         .execute(req)
         .await
-        .map_err(GraphQLError::RequestError)?;
+        .map_err(|e| match e {
+            http_client::ClientError::Reqwest(re) => GraphQLError::RequestError(re),
+            http_client::ClientError::EgressDenied(host) => GraphQLError::EgressDenied(host),
+        })?;
 
     match response.status() {
         StatusCode::OK => {

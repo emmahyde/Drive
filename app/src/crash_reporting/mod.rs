@@ -1,3 +1,9 @@
+// Belt-and-suspenders: outer #[cfg] in lib.rs already gates the `mod` declaration,
+// but this inner attribute ensures the entire module body is elided on default builds.
+#![cfg(feature = "crash_reporting")]
+
+compile_error!("crash_reporting feature violates ADR-0005 (zero-egress invariant): Sentry egress is not permitted. Remove --features crash_reporting from your build.");
+
 #[cfg(all(target_os = "macos", feature = "cocoa_sentry"))]
 mod mac;
 #[cfg(linux_or_windows)]

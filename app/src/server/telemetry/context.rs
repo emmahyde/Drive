@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 #[cfg(target_family = "wasm")]
 use warpui::platform::wasm;
 
-use super::rudder_message::Message as RudderMessage;
+use super::telemetry_message::Message as RudderMessage;
 use crate::server::OperatingSystemInfo;
 
 static TELEMETRY_CONTEXT: OnceLock<TelemetryContext> = OnceLock::new();

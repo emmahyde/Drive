@@ -411,9 +411,10 @@ impl ServerApi {
         if let Some(state) = iap_state.as_ref() {
             client.set_iap_token_provider(state.clone());
         }
-        let mut telemetry_api = TelemetryApi::new();
+        let telemetry_api = TelemetryApi::new();
         if ContextFlag::NetworkLogConsole.is_enabled() {
-            super::network_logging::init([&mut client, &mut telemetry_api.client], ctx);
+            // ADR-0005: telemetry makes no real requests; only the main client is hooked.
+            super::network_logging::init([&mut client], ctx);
         }
         Self::new_with_parts(
             Arc::new(client),
