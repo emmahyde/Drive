@@ -196,8 +196,7 @@ pub fn finished_event() -> api::ResponseEvent {
     }
 }
 
-/// Build a `ClientActions` `ResponseEvent` carrying one `AppendToMessageContent` action
-/// so the UI can stream text progressively (SPEC §5.2 / ADR-0003).
+/// Build a streaming text-delta `ResponseEvent` (SPEC §5.2 / ADR-0003).
 pub fn text_delta_event(task_id: &str, message_id: &str, text: &str) -> api::ResponseEvent {
     use api::client_action as ca;
 

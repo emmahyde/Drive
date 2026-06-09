@@ -360,16 +360,11 @@ mod tests {
 
     #[tokio::test]
     async fn test_stream_residual_bytes_without_trailing_newline() {
-        // A body that ends mid-block (no trailing "\n\n") is genuinely incomplete
-        // under Anthropic's double-newline framing.  The adapter must not panic
-        // or emit a spurious parse error — it silently discards the partial block
-        // and still emits the terminal Finished event.
         let mut server = mockito::Server::new_async().await;
         let sse_body = concat!(
             "event: content_block_delta\n",
             "data: {\"type\":\"content_block_delta\",\"index\":0,",
             "\"delta\":{\"type\":\"text_delta\",\"text\":\"complete\"}}\n\n",
-            // Truncated block — no closing "\n\n"
             "event: content_block_delta\n",
             "data: {\"type\":\"content_block_delta\",\"index\":0,",
             "\"delta\":{\"type\":\"text_delta\",\"text\":\"truncated",

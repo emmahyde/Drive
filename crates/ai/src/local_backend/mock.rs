@@ -17,10 +17,8 @@ pub struct CapturedCall {
 
 /// Test double for [`ProviderAdapter`]: replays programmed events and records invocations.
 ///
-/// `MockProviderAdapter` itself has no dependency on `mockito`; downstream crates that enable
-/// `ai/test-util` do NOT need to add `mockito` to their own `[dev-dependencies]`.  The
-/// `mockito`-bound tests live only in the individual adapter modules (`openai`, `anthropic`,
-/// `google`) and are compiled only within this crate.
+/// `mockito` is NOT a dependency of this struct; downstream crates enabling `ai/test-util`
+/// do not need to add `mockito` themselves — only the adapter unit tests in this crate use it.
 #[derive(Clone)]
 pub struct MockProviderAdapter {
     /// Events to emit on the next `stream()` call, in FIFO order.
@@ -174,9 +172,7 @@ mod tests {
 
     #[tokio::test]
     async fn mock_two_push_events_merge_into_one_stream_call() {
-        // Two push_events calls before one stream() call merge into one batch.
-        // Neither batch contains a Finished, so push_events appends one to each,
-        // yielding: init + Finished(auto) + text_delta + Finished(auto) = 4 events.
+        // push_events appends Finished to each batch independently → 4 events total.
         let adapter = MockProviderAdapter::new();
         adapter.push_events(vec![init_event("conv-a")]);
         adapter.push_events(vec![text_delta_event(DEFAULT_TASK_ID, "msg-1", "hi")]);
