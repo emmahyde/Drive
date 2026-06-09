@@ -1,15 +1,15 @@
+// Graphql transport removed; NoopObjectClient is the sole implementation (ADR-0006).
+
 use std::collections::HashMap;
 
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 use async_channel::Sender;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 pub use cloud_object_models::*;
 pub use cloud_objects::cloud_object::*;
 use cloud_objects::drive::sharing::SharingAccessLevel;
-use cloud_objects::ids::{
-    FolderId, GenericStringObjectId, HashedSqliteId, ObjectUid, ServerId, SyncId,
-};
+use cloud_objects::ids::{FolderId, GenericStringObjectId, HashedSqliteId, ObjectUid, ServerId, SyncId};
 #[cfg(any(test, feature = "test-util"))]
 use mockall::automock;
 use warp_graphql::mcp_gallery_template::MCPGalleryTemplate;
@@ -18,9 +18,7 @@ use warp_graphql::object_permissions::AccessLevel;
 /// Identifies a guest to remove from an object.
 #[derive(Clone, Debug)]
 pub enum GuestIdentifier {
-    /// Remove a user guest by their email address.
     Email(String),
-    /// Remove a team guest by their team UID.
     TeamUid(ServerId),
 }
 
@@ -31,9 +29,6 @@ pub enum ObjectActionType {
     Execute,
 }
 
-// In order to convert from a graphql type and from a SQLite read, the action type
-// implements to_string().
-//
 // Temporarily suppress clippy warnings about the `ToString` impl until we
 // move `ObjectType` away from using `std::fmt::Display` for serialization.
 #[allow(clippy::to_string_trait_impl)]
@@ -199,14 +194,11 @@ pub enum ObjectDeleteResult {
 #[cfg_attr(not(target_family = "wasm"), async_trait)]
 #[cfg_attr(target_family = "wasm", async_trait(?Send))]
 pub trait ObjectClient: 'static + Send + Sync {
-    /// This method saves a workflow for a given owner and returns it on success.
     async fn create_workflow(
         &self,
         request: CreateObjectRequest,
     ) -> Result<CreateCloudObjectResult>;
 
-    /// Updates a workflow with the new data. The update may be rejected if a revision
-    /// is specified _and_ that revision is not the current revision of the object in storage.
     async fn update_workflow(
         &self,
         workflow_id: WorkflowId,
@@ -214,9 +206,6 @@ pub trait ObjectClient: 'static + Send + Sync {
         revision: Option<Revision>,
     ) -> Result<UpdateCloudObjectResult<ServerWorkflow>>;
 
-    /// Creates n generic string objects in a single graphql request. Use
-    /// this rather than calling create_generic_string_object multiple times
-    /// in a loop.
     async fn bulk_create_generic_string_objects(
         &self,
         owner: Owner,
@@ -230,15 +219,11 @@ pub trait ObjectClient: 'static + Send + Sync {
         request: CreateObjectRequest,
     ) -> Result<CreateCloudObjectResult>;
 
-    /// Creates a notebook on the server, returning the ID and revision of the object after
-    /// creation.
     async fn create_notebook(
         &self,
         request: CreateObjectRequest,
     ) -> Result<CreateCloudObjectResult>;
 
-    /// Updates a notebook with the new title and data. The update may be rejected if a revision
-    /// is specified _and_ that revision is not the current revision of the object in storage.
     async fn update_notebook(
         &self,
         notebook_id: cloud_object_models::NotebookId,
@@ -262,19 +247,16 @@ pub trait ObjectClient: 'static + Send + Sync {
         revision: Option<Revision>,
     ) -> Result<UpdateCloudObjectResult<Box<dyn ServerObject>>>;
 
-    /// Sets the current editor of the notebook to be the logged in user
     async fn grab_notebook_edit_access(
         &self,
         notebook_id: cloud_object_models::NotebookId,
     ) -> Result<ServerMetadata>;
 
-    /// Sets the current editor of the notebook to be null
     async fn give_up_notebook_edit_access(
         &self,
         notebook_id: cloud_object_models::NotebookId,
     ) -> Result<ServerMetadata>;
 
-    /// Gets updates for all Warp Drive actions.
     async fn get_warp_drive_updates(
         &self,
         message_sender: Sender<ObjectUpdateMessage>,
@@ -289,7 +271,6 @@ pub trait ObjectClient: 'static + Send + Sync {
 
     async fn fetch_single_cloud_object(&self, id: ServerId) -> Result<GetCloudObjectResponse>;
 
-    // Transfers a notebook to the given owner
     async fn transfer_notebook_owner(
         &self,
         notebook_id: cloud_object_models::NotebookId,
@@ -361,12 +342,118 @@ pub trait ObjectClient: 'static + Send + Sync {
         guest: GuestIdentifier,
     ) -> Result<ServerPermissions>;
 
-    /// Fetches the last-used timestamps for all cloud environments.
-    ///
-    /// This is derived from `CloudEnvironment.lastTaskCreated.createdAt`, not `lastTaskRunTimestamp`, so that "Last used" reflects the most recently created task.
-    ///
-    /// Returns a map from environment UID to timestamp.
     async fn fetch_environment_last_task_run_timestamps(
         &self,
     ) -> Result<HashMap<String, DateTime<Utc>>>;
+}
+
+// Satisfies type requirements after transport removal; all methods error (ADR-0006).
+pub struct NoopObjectClient;
+
+#[cfg_attr(not(target_family = "wasm"), async_trait)]
+#[cfg_attr(target_family = "wasm", async_trait(?Send))]
+impl ObjectClient for NoopObjectClient {
+    async fn create_workflow(&self, _: CreateObjectRequest) -> Result<CreateCloudObjectResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn update_workflow(&self, _: WorkflowId, _: SerializedModel, _: Option<Revision>) -> Result<UpdateCloudObjectResult<ServerWorkflow>> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn bulk_create_generic_string_objects(&self, _: Owner, _: &[BulkCreateGenericStringObjectsRequest]) -> Result<BulkCreateCloudObjectResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn create_generic_string_object(&self, _: GenericStringObjectFormat, _: Option<GenericStringObjectUniqueKey>, _: CreateObjectRequest) -> Result<CreateCloudObjectResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn create_notebook(&self, _: CreateObjectRequest) -> Result<CreateCloudObjectResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn update_notebook(&self, _: cloud_object_models::NotebookId, _: Option<String>, _: Option<SerializedModel>, _: Option<Revision>) -> Result<UpdateCloudObjectResult<ServerNotebook>> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn create_folder(&self, _: CreateObjectRequest) -> Result<CreateCloudObjectResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn update_folder(&self, _: FolderId, _: SerializedModel) -> Result<UpdateCloudObjectResult<ServerFolder>> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn update_generic_string_object(&self, _: GenericStringObjectId, _: SerializedModel, _: Option<Revision>) -> Result<UpdateCloudObjectResult<Box<dyn ServerObject>>> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn grab_notebook_edit_access(&self, _: cloud_object_models::NotebookId) -> Result<ServerMetadata> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn give_up_notebook_edit_access(&self, _: cloud_object_models::NotebookId) -> Result<ServerMetadata> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn get_warp_drive_updates(&self, _: Sender<ObjectUpdateMessage>, _: Sender<()>) -> Result<()> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn fetch_changed_objects(&self, _: ObjectsToUpdate, _: bool) -> Result<InitialLoadResponse> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn fetch_single_cloud_object(&self, _: ServerId) -> Result<GetCloudObjectResponse> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn transfer_notebook_owner(&self, _: cloud_object_models::NotebookId, _: Owner) -> Result<bool> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn transfer_workflow_owner(&self, _: WorkflowId, _: Owner) -> Result<bool> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn transfer_generic_string_object_owner(&self, _: GenericStringObjectId, _: Owner) -> Result<bool> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn trash_object(&self, _: ServerId) -> Result<bool> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn untrash_object(&self, _: ServerId) -> Result<ObjectMetadataUpdateResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn delete_object(&self, _: ServerId) -> Result<ObjectDeleteResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn empty_trash(&self, _: Owner) -> Result<ObjectDeleteResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn move_object(&self, _: ServerId, _: Option<FolderId>, _: Owner, _: ObjectType) -> Result<bool> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn record_object_action(&self, _: ServerId, _: ObjectActionType, _: DateTime<Utc>, _: Option<String>) -> Result<ObjectActionHistory> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn leave_object(&self, _: ServerId) -> Result<ObjectDeleteResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn set_object_link_permissions(&self, _: ServerId, _: SharingAccessLevel) -> Result<ObjectPermissionUpdateResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn remove_object_link_permissions(&self, _: ServerId) -> Result<ObjectPermissionUpdateResult> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn add_object_guests(&self, _: ServerId, _: Vec<String>, _: AccessLevel) -> Result<ObjectPermissionsUpdateData> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn update_object_guests(&self, _: ServerId, _: Vec<String>, _: AccessLevel) -> Result<ServerPermissions> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn remove_object_guest(&self, _: ServerId, _: GuestIdentifier) -> Result<ServerPermissions> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+    async fn fetch_environment_last_task_run_timestamps(&self) -> Result<HashMap<String, DateTime<Utc>>> {
+        Err(anyhow!("sync transport removed (ADR-0006)"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use super::*;
+
+    #[test]
+    fn noop_object_client_satisfies_object_client_trait() {
+        // Verify NoopObjectClient can be boxed as Arc<dyn ObjectClient> — the
+        // exact usage in UpdateManager and lib.rs after the transport strip.
+        let _client: Arc<dyn ObjectClient> = Arc::new(NoopObjectClient);
+    }
 }

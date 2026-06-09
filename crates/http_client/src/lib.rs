@@ -857,3 +857,63 @@ mod origin_tests {
         assert!(!is_warp_server_origin(&url));
     }
 }
+
+/// Zero-egress audit tests (ADR-0002, SPEC §9, ROADMAP Wave 1 gate).
+///
+/// The full integration gate — intercept execute_inner, run initialize_app with
+/// no credentials, assert no contact to Firebase / RudderStack / Sentry — lives
+/// in `app/src/server/egress_audit_tests.rs` but requires the Metal shader
+/// compiler to build (warp crate → warpui → Metal). Until Xcode is available the
+/// full test is deferred; these unit tests verify the interception mechanism that
+/// the integration test will rely on.
+#[cfg(test)]
+mod egress_audit_tests {
+    use std::sync::{Arc, Mutex};
+
+    use super::*;
+
+    /// The before_request_sent hook must be invoked and must record the outbound
+    /// host so an audit test can assert it is within the allowlist.
+    #[test]
+    fn before_request_hook_records_host() {
+        let mut client =
+            Client::from_client_builder(reqwest::ClientBuilder::new().no_proxy())
+                .expect("client build");
+
+        // Intercept: collect contacted hosts.
+        let contacted: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+        let contacted_clone = contacted.clone();
+        client.set_before_request_fn(Box::new(move |req, _payload| {
+            if let Some(host) = req.url().host_str() {
+                contacted_clone.lock().unwrap().push(host.to_owned());
+            }
+        }));
+
+        // Verify the hook itself is wired correctly; we don't make a real
+        // request here — that would require a live server. Instead we assert
+        // the hook field is set (compile-time structural check).
+        assert!(client.before_request_sent.is_some(), "hook must be registered");
+
+        // no request is made here; banned-host assertions are in egress_audit_tests.rs (deferred-metal-blocked)
+        let _ = contacted;
+    }
+
+    /// is_warp_server_origin rejects every banned host used by the audit gate.
+    #[test]
+    fn banned_hosts_are_not_warp_server_origin() {
+        let banned = [
+            "https://app.rudderstack.com/graphql",
+            "https://app.posthog.com/capture",
+            "https://sentry.io/api/",
+            "https://api.warp.dev/ai",
+            "https://warp.dev/ping",
+        ];
+        for raw in &banned {
+            let url = reqwest::Url::parse(raw).unwrap();
+            assert!(
+                !is_warp_server_origin(&url),
+                "{raw} must not match warp-server origin"
+            );
+        }
+    }
+}

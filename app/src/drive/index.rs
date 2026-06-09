@@ -60,9 +60,8 @@ use crate::auth::AuthStateProvider;
 use crate::cloud_object::model::persistence::{CloudModel, CloudModelEvent};
 use crate::cloud_object::model::view::{CloudViewModel, CloudViewModelEvent, UpdateTimestamp};
 use crate::cloud_object::{
-    CloudObject, CloudObjectEventEntrypoint, CloudObjectLocation, CloudObjectSyncStatus,
-    GenericCloudObject, GenericStringObjectFormat, JsonObjectType, NumInFlightRequests, ObjectType,
-    Space,
+    CloudObject, CloudObjectEventEntrypoint, CloudObjectLocation, GenericCloudObject,
+    GenericStringObjectFormat, JsonObjectType, ObjectType, Space,
 };
 use crate::drive::panel::DrivePanelAction;
 use crate::editor::{EditorView, Event as EditorEvent, SingleLineEditorOptions};
@@ -3874,9 +3873,6 @@ impl DriveIndex {
                             InitiatedBy::User,
                         )
                         .unwrap_or(object.update_object_queue_item(None));
-                    object.set_pending_content_changes_status(CloudObjectSyncStatus::InFlight(
-                        NumInFlightRequests(1),
-                    ));
                     SyncQueue::handle(ctx).update(ctx, |sync_queue, ctx| {
                         sync_queue.enqueue(queue_item, ctx);
                     });
