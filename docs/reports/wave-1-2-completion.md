@@ -69,4 +69,4 @@ A read-only adversarial verifier re-ran all of the above independently and retur
 
 ## Disk note
 
-The run's eight isolated build worktrees filled the data volume to 99% (the same failure recorded in the `parallel-worktree-builds-fill-disk` memory). Recovered by deleting the per-worktree `target/` dirs (~47 GB, fully regenerable); all branches, commits, and source preserved. The worktrees themselves remain registered (`git worktree list`) and can be pruned once Wave 2 is confirmed landed.
+The run's seven isolated build worktrees filled the data volume to 99% (the same failure recorded in the `parallel-worktree-builds-fill-disk` memory). Recovered by deleting the per-worktree `target/` dirs (~47 GB, fully regenerable); all branches, commits, and source preserved. The worktrees themselves remain registered (`git worktree list`) and can be pruned once Wave 2 is confirmed landed.
