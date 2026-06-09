@@ -79,11 +79,7 @@ use crate::server::retry_strategies::{
     OUT_OF_BAND_REQUEST_RETRY_STRATEGY, PERIODIC_POLL, PERIODIC_POLL_RETRY_STRATEGY,
 };
 use crate::server::server_api::object::{GuestIdentifier, ObjectClient};
-// SyncQueue removed (ADR-0006); types kept for local-mutation call sites that
-// still reference them. QueueItem/SyncQueue references below are dead-code gated.
-use crate::server::sync_queue::{
-    CreationFailureReason, GenericStringObjectToCreate, QueueItem, SyncQueue, SyncQueueEvent,
-};
+use crate::server::sync_queue::SyncQueueEvent;
 use crate::settings::cloud_preferences::Preference;
 use crate::workflows::workflow::Workflow;
 use crate::workflows::workflow_enum::{CloudWorkflowEnum, CloudWorkflowEnumModel, WorkflowEnum};
@@ -338,6 +334,7 @@ impl UpdateManager {
     ) {
         self.has_initial_load.set();
         if !response.mcp_gallery.is_empty() {
+            // Wave 2: data source will be a bundled asset (ADR-0010); mock_initial_load drives this path in tests.
             ctx.emit(UpdateManagerEvent::MCPGalleryUpdated {
                 templates: response.mcp_gallery,
             });
@@ -782,22 +779,7 @@ impl UpdateManager {
                 self.save_to_db([cloud_object.upsert_event()]);
             }
 
-            // Populate sync queue. Try to re-create the object now that it's in the personal space.
-            CloudModel::handle(ctx).update(ctx, |cloud_model, ctx| {
-                if let Some(object) = cloud_model.get_mut_by_uid(&uid) {
-                    let queue_item = object
-                        .create_object_queue_item(
-                            CloudObjectEventEntrypoint::default(),
-                            // When adding the initiated_by parameter to this function call, InitiatedBy::User was set as a default value.
-                            // This can be changed to InitiatedBy::System if this action was automatically kicked off by the system and we do not want a user facing toast.
-                            InitiatedBy::User,
-                        )
-                        .unwrap_or(object.update_object_queue_item(None));
-                    SyncQueue::handle(ctx).update(ctx, |sync_queue, ctx| {
-                        sync_queue.enqueue(queue_item, ctx);
-                    });
-                }
-            });
+            // Transport removed (ADR-0006); no sync queue population needed.
         } else {
             self.handle_failure_response(&uid, false, ctx);
         }
@@ -2676,11 +2658,10 @@ impl UpdateManager {
         S: Serializer<T> + 'static,
     {
         let mut objects = Vec::new();
-        let mut sync_queue_objects = Vec::new();
+
         for input in inputs {
             let object_id = SyncId::ClientId(input.id);
-            let serialized_model = input.model.serialized().into();
-            let uniqueness_key = input.model.string_model.uniqueness_key();
+
 
             // Update in-memory model.
             CloudModel::handle(ctx).update(ctx, |cloud_model, ctx| {
@@ -2701,18 +2682,7 @@ impl UpdateManager {
                 objects.push(object.clone());
             }
 
-            sync_queue_objects.push(GenericStringObjectToCreate {
-                id: input.id,
-                format: T::model_format(),
-                serialized_model,
-                initial_folder_id: input.initial_folder_id,
-                entrypoint: input.entrypoint,
-                uniqueness_key,
 
-                // When adding the initiated_by parameter to this function call, InitiatedBy::User was set as a default value.
-                // initiated_by values currently do not propagate through the sync queue for bulk create operations, but can be added in the future
-                initiated_by: InitiatedBy::User,
-            });
         }
 
         // Update sqlite with a single bulk request
@@ -2723,16 +2693,7 @@ impl UpdateManager {
                 .collect(),
         )]);
 
-        // Populate sync queue with a single bulk request
-        SyncQueue::handle(ctx).update(ctx, |sync_queue, ctx| {
-            sync_queue.enqueue(
-                QueueItem::BulkCreateGenericStringObjects {
-                    owner,
-                    objects: sync_queue_objects,
-                },
-                ctx,
-            )
-        });
+        // Transport removed (ADR-0006); no sync queue population needed.
     }
 
     /// Generic function for creating a new cloud object with a given model.
@@ -2785,16 +2746,7 @@ impl UpdateManager {
             self.save_to_db([object.upsert_event()]);
         }
 
-        // Populate sync queue.
-        SyncQueue::handle(ctx).update(ctx, |sync_queue, ctx| {
-            let cloud_model = CloudModel::as_ref(ctx);
-            if let Some(object) = cloud_model.get_object_of_type::<K, M>(&object_id) {
-                if let Some(queue_item) = object.create_object_queue_item(entrypoint, initiated_by)
-                {
-                    sync_queue.enqueue(queue_item, ctx);
-                }
-            };
-        });
+        // Transport removed (ADR-0006); no sync queue population needed.
     }
 
     /// Create a new cloud object as an online-only operation.
@@ -3080,13 +3032,7 @@ impl UpdateManager {
             self.save_to_db([object.upsert_event()]);
         };
 
-        // Populate sync queue.
-        SyncQueue::handle(ctx).update(ctx, |sync_queue, ctx| {
-            let cloud_model = CloudModel::as_ref(ctx);
-            if let Some(object) = cloud_model.get_object_of_type::<K, M>(&object_id) {
-                sync_queue.enqueue(object.update_object_queue_item(revision_ts), ctx);
-            };
-        });
+        // Transport removed (ADR-0006); no sync queue population needed.
     }
 
     // Takes a generic SyncId and records the action.
@@ -3115,18 +3061,7 @@ impl UpdateManager {
         // Update sqlite.
         self.save_to_db([ModelEvent::InsertObjectAction { object_action }]);
 
-        // Populate sync queue.
-        SyncQueue::handle(ctx).update(ctx, |sync_queue, ctx| {
-            sync_queue.enqueue(
-                QueueItem::RecordObjectAction {
-                    id_and_type,
-                    action_type,
-                    data,
-                    action_timestamp,
-                },
-                ctx,
-            );
-        });
+        // Transport removed (ADR-0006); no sync queue population needed.
     }
 
     /// After a call to RecordObjectAction returns, we remove whichever pending action caused the call from the model.

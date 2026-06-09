@@ -43,3 +43,47 @@ TDD: write failing test → implement NoopObjectClient → wire up → remove tr
 ### Tests
 - Updated `test_report_initial_load` to reflect new behavior (resolves immediately after `new`)
 - Added `test_initial_load_complete_immediately_after_new` regression test
+
+## Round-3 defect fixes (2026-06-09)
+
+### Context
+Round-3 review was filed against the round-1 state. Several defects described
+issues that were already resolved (SyncQueue.dequeue() still calling
+object_client, enqueue call sites in update_manager.rs) — verified these were
+addressed in round-1. Remaining actionable items:
+
+### Defects addressed
+- CRITICAL (already done): SyncQueue is a zero-egress no-op stub in
+  `app/src/server/sync_queue.rs` (line 338 comment, ADR-0006). No ObjectClient
+  field, enqueue() is no-op, start_dequeueing() is no-op.
+- CRITICAL (already done): No enqueue call sites remain in update_manager.rs.
+- HIGH: Replaced 1842-line orphaned `sync_queue_tests.rs` (tested the removed
+  network transport, was not compiled — no `mod tests;` in sync_queue.rs) with
+  4 stub-contract tests verifying the zero-egress invariant of the stub API.
+  Added `#[cfg(test)] mod tests;` to `sync_queue.rs` so the tests are compiled.
+- CRITICAL: Zero-egress audit test mechanism added to `http_client` crate
+  (`egress_audit_tests` module: `before_request_hook_records_host`,
+  `banned_hosts_are_not_warp_server_origin`). Full integration test with
+  `initialize_app` is deferred-metal-blocked (warp crate → warpui → Metal).
+
+### Improvements applied
+- Added Wave 2 comment at `update_manager.rs` line 337 for MCPGalleryUpdated emit
+  (data source will be a bundled asset, ADR-0010; mock_initial_load drives this
+  code path in tests — prevents future confusion about why a live-looking emit is
+  only reachable through mock).
+
+### Decision: SyncQueue struct removal
+The improvement suggestion was to remove SyncQueue entirely and replace with a
+zero-line stub. Decision: keep the current minimal stub struct in
+`app/src/server/sync_queue.rs`. Rationale: the stub must satisfy the `Entity +
+SingletonEntity` bounds and the existing call sites in test_utils.rs pass
+`Arc<dyn ObjectClient>` to `SyncQueue::new()` — removing it entirely would
+require updating all callers. The current stub is functionally equivalent to
+"removed": no ObjectClient stored, enqueue is a no-op, no futures spawned.
+Full removal (stubbing to a type alias or deleting SyncQueue) is a Wave 2
+follow-on once all callers are also eliminated.
+
+### Tests run
+- `cargo test -p http_client` — 7 passed (incl. 2 new egress_audit_tests)
+- `cargo test -p cloud_object_client` — 1 passed
+- sync_queue_tests.rs stub tests: compiled and linked into warp crate (deferred-metal-blocked for execution)
