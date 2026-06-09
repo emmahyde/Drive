@@ -9,10 +9,10 @@ use async_trait::async_trait;
 use futures::StreamExt as _;
 use uuid::Uuid;
 use warp_multi_agent_api::{
-    ClientAction, Message, ResponseEvent,
+    ClientAction, Message, ResponseEvent, Task,
     client_action::{
-        self, BeginTransaction, CommitTransaction, RollbackTransaction, UpdateTaskDescription,
-        UpdateTaskSummary,
+        self, BeginTransaction, CommitTransaction, MoveMessagesToNewTask, RollbackTransaction,
+        UpdateTaskDescription, UpdateTaskSummary,
     },
     message::{self, ToolCall},
     response_event::{self, StreamInit},
@@ -42,7 +42,9 @@ pub trait ToolDispatcher: Send + Sync + 'static {
         call: warp_multi_agent_api::message::tool_call::CallMcpTool,
     ) -> ToolResult;
 
-    /// Dispatch a `RunShellCommand` call; real execution is delegated to `ShellCommandExecutor` (SPEC §5.2).
+    /// Dispatch a `RunShellCommand` call.
+    /// Wave 2.4: real execution delegated to `ShellCommandExecutor`; stub returns pending result
+    /// until integration is complete.
     async fn dispatch_shell(
         &self,
         tool_call_id: String,
@@ -215,6 +217,63 @@ where
                 }
             }
 
+            // SPEC §5.2 loop termination condition 3: ContextWindowExceeded on an intermediate
+            // turn means we must move accumulated messages into a new task and retry, rather than
+            // rolling back. If this is the very first turn (turn_count == 0) there are no prior
+            // messages to move, so we fall through to the fatal-reason path below.
+            let is_context_window_exceeded = matches!(
+                fatal_reason,
+                Some(response_event::stream_finished::Reason::ContextWindowExceeded(_))
+            );
+            if is_context_window_exceeded && turn_count > 0 {
+                // Collect all messages from the current task to move into a fresh task.
+                let source_task_id = current_params
+                    .request
+                    .task_context
+                    .as_ref()
+                    .and_then(|c| c.tasks.first())
+                    .map(|t| t.id.clone())
+                    .unwrap_or_default();
+                let new_task_id = Uuid::new_v4().to_string();
+                let accumulated_messages: Vec<Message> = current_params
+                    .request
+                    .task_context
+                    .as_ref()
+                    .and_then(|c| c.tasks.first())
+                    .map(|t| t.messages.clone())
+                    .unwrap_or_default();
+                let first_message_id = accumulated_messages.first().map(|m| m.id.clone()).unwrap_or_default();
+                let last_message_id = accumulated_messages.last().map(|m| m.id.clone()).unwrap_or_default();
+                let expected_count = accumulated_messages.len() as u32;
+                let _ = tx.unbounded_send(Ok(client_actions_event(vec![make_action(
+                    client_action::Action::MoveMessagesToNewTask(MoveMessagesToNewTask {
+                        source_task_id: source_task_id.clone(),
+                        new_task: Some(Task {
+                            id: new_task_id.clone(),
+                            messages: accumulated_messages,
+                            ..Default::default()
+                        }),
+                        first_message_id,
+                        last_message_id,
+                        expected_message_count: expected_count,
+                        ..Default::default()
+                    }),
+                )])));
+                // Reset params with a fresh task carrying no prior messages; tool_results cleared.
+                if let Some(ctx) = current_params.request.task_context.as_mut() {
+                    if let Some(task) = ctx.tasks.first_mut() {
+                        task.id = new_task_id.clone();
+                        task.messages.clear();
+                    }
+                }
+                tool_results.clear();
+                fatal_reason = None;
+                // Reset turn_count for the new task so that a brand-new ContextWindowExceeded
+                // (turn_count == 0 after the reset) falls through to the fatal-reason path,
+                // preventing an infinite move loop.
+                turn_count = 0;
+                continue 'turns;
+            }
             if fatal_reason.is_some() {
                 break 'turns;
             }

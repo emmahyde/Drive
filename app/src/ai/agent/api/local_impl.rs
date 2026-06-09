@@ -185,15 +185,34 @@ fn make_mcp_success_result(
     let results: Vec<success::Result> = result
         .content
         .into_iter()
-        .filter_map(|c| match c.raw {
-            rmcp::model::RawContent::Text(t) => Some(success::Result {
+        .map(|c| match c.raw {
+            rmcp::model::RawContent::Text(t) => success::Result {
                 result: Some(
                     call_mcp_tool_result::success::result::Result::Text(
                         call_mcp_tool_result::success::result::Text { text: t.text },
                     ),
                 ),
-            }),
-            _ => None,
+            },
+            // Non-text content (image, blob, embedded-resource) cannot be serialised into the
+            // text-only proto slot; emit a placeholder so the model knows content existed.
+            rmcp::model::RawContent::Image(_) => success::Result {
+                result: Some(
+                    call_mcp_tool_result::success::result::Result::Text(
+                        call_mcp_tool_result::success::result::Text {
+                            text: "[image content omitted]".into(),
+                        },
+                    ),
+                ),
+            },
+            _ => success::Result {
+                result: Some(
+                    call_mcp_tool_result::success::result::Result::Text(
+                        call_mcp_tool_result::success::result::Text {
+                            text: "[binary content omitted]".into(),
+                        },
+                    ),
+                ),
+            },
         })
         .collect();
 
@@ -250,36 +269,25 @@ fn make_mcp_error_result(
 fn make_shell_pending_result(
     tool_call_id: &str,
     task_id: &str,
-    _command: &str,
+    command: &str,
 ) -> warp_multi_agent_api::Message {
     use warp_multi_agent_api::{
-        CallMcpToolResult, Message,
-        call_mcp_tool_result::{self, success},
+        RunShellCommandResult, Message,
         message::{self, ToolCallResult},
     };
 
     // Shell execution is deferred to Wave 2.4; return explicit text so the model can reason about it rather than seeing null.
-    let deferred = success::Result {
-        result: Some(call_mcp_tool_result::success::result::Result::Text(
-            call_mcp_tool_result::success::result::Text {
-                text: "shell command pending; Wave 2.4 integration required".into(),
-            },
-        )),
-    };
-
     Message {
         id: format!("result-{tool_call_id}"),
         task_id: task_id.into(),
         message: Some(message::Message::ToolCallResult(ToolCallResult {
             tool_call_id: tool_call_id.into(),
             result: Some(
-                warp_multi_agent_api::message::tool_call_result::Result::CallMcpTool(
-                    CallMcpToolResult {
-                        result: Some(call_mcp_tool_result::Result::Success(
-                            call_mcp_tool_result::Success {
-                                results: vec![deferred],
-                            },
-                        )),
+                warp_multi_agent_api::message::tool_call_result::Result::RunShellCommand(
+                    #[allow(deprecated)]
+                    RunShellCommandResult {
+                        command: command.into(),
+                        ..Default::default()
                     },
                 ),
             ),
