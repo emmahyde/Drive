@@ -1,15 +1,33 @@
-use rudder_message::Track;
+use telemetry_message::Track;
 use virtual_fs::VirtualFS;
+use warpui::telemetry::{Event, EventPayload};
 
 use super::*;
 
-// TelemetryApi must carry no HTTP client — structural egress guarantee (ADR-0005).
 #[test]
 fn telemetry_api_has_no_client_field() {
-    let _api: TelemetryApi = TelemetryApi;
+    assert_eq!(
+        std::mem::size_of::<TelemetryApi>(),
+        0,
+        "TelemetryApi must be a zero-size type (ADR-0005: no embedded HTTP client)"
+    );
 }
 
-// Tests that events with UGC are not persisted to desk.
+fn make_named_event(name: &'static str, contains_ugc: bool) -> Event {
+    let now = warpui::time::get_current_time();
+    Event {
+        payload: EventPayload::NamedEvent {
+            user_id: Some("user".to_string()),
+            anonymous_id: "anonymous_id".to_string(),
+            name: name.into(),
+            value: None,
+        },
+        session_created_at: now,
+        timestamp: now,
+        contains_ugc,
+    }
+}
+
 #[test]
 fn test_persist_events_doesnt_include_ugc_events() {
     let telemetry_api = TelemetryApi::new();
@@ -17,36 +35,21 @@ fn test_persist_events_doesnt_include_ugc_events() {
     VirtualFS::test(
         "test_persist_events_doesnt_include_ugc_events",
         |dirs, _sandbox| {
-            // Add one event without UGC
-            let user_id = Some("user".into());
-            let anonymous_id = "anonymous_id".to_owned();
+            // record_event is a no-op (ADR-0005), so construct events directly.
+            let events = vec![
+                make_named_event("non UGC event name", false),
+                make_named_event("UGC event name", true),
+            ];
 
-            warpui::telemetry::record_event(
-                user_id.clone(),
-                anonymous_id.clone(),
-                "non UGC event name".into(),
-                None,  /* payload */
-                false, /* contains_ugc  */
-                warpui::time::get_current_time(),
-            );
-
-            warpui::telemetry::record_event(
-                user_id.clone(),
-                anonymous_id.clone(),
-                "UGC event name".into(),
-                None, /* payload */
-                true, /* contains_ugc  */
-                warpui::time::get_current_time(),
-            );
-
-            let file_path = dirs.root().join("rudderstack");
+            let file_path = dirs.root().join("telemetry");
+            let file = File::create(&file_path).expect("Failed to create test file");
 
             telemetry_api
-                .flush_and_persist_events_at_path(10, PrivacySettingsSnapshot::mock(), &file_path)
+                .persist_events_at_path(&file, 10, events)
                 .expect("Should be able to persist events");
 
             let file_content: Vec<RudderBatchMessage> =
-                serde_json::from_reader(File::open(file_path).expect("Failed to open file"))
+                serde_json::from_reader(File::open(&file_path).expect("Failed to open file"))
                     .expect("Failed to parse file");
 
             assert_eq!(file_content.len(), 1);

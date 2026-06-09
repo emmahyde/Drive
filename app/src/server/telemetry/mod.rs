@@ -3,7 +3,7 @@ mod context;
 pub mod context_provider;
 mod events;
 mod macros;
-pub mod rudder_message;
+pub mod telemetry_message;
 pub mod secret_redaction;
 
 use std::fs::File;
@@ -15,7 +15,7 @@ use anyhow::Result;
 pub use collector::*;
 pub use context::telemetry_context;
 pub use events::*;
-use rudder_message::BatchMessageItem as RudderBatchMessage;
+use telemetry_message::BatchMessageItem as RudderBatchMessage;
 use warpui::telemetry::Event;
 
 use crate::auth::UserUid;
@@ -24,14 +24,12 @@ use crate::server::telemetry_ext::TelemetryExt;
 use crate::settings::PrivacySettingsSnapshot;
 use crate::ChannelState;
 
-/// Filename for file where telemetry events are written on app quit.
-const RUDDER_TELEMETRY_EVENTS_FILE_NAME: &str = "rudder_telemetry_events.json";
+const TELEMETRY_EVENTS_FILE_NAME: &str = "rudder_telemetry_events.json";
 
-/// Filepath where the Rudder events should be written on app quit.
-fn rudder_event_file_path() -> PathBuf {
+fn telemetry_event_file_path() -> PathBuf {
     warp_core::paths::secure_state_dir()
         .unwrap_or_else(warp_core::paths::state_dir)
-        .join(RUDDER_TELEMETRY_EVENTS_FILE_NAME)
+        .join(TELEMETRY_EVENTS_FILE_NAME)
 }
 
 /// Removes all telemetry events from the app telemetry event queue.
@@ -52,9 +50,14 @@ impl TelemetryApi {
         Self
     }
 
-    // Drains the global event queue and discards events (ADR-0005); returns drain count.
     pub async fn flush_events(&self, settings_snapshot: PrivacySettingsSnapshot) -> Result<usize> {
+        #[cfg(not(target_family = "wasm"))]
         let events = warpui::telemetry::flush_events();
+        #[cfg(target_family = "wasm")]
+        let _ = warpui::telemetry::flush_events();
+        #[cfg(target_family = "wasm")]
+        let event_count = 0usize;
+        #[cfg(not(target_family = "wasm"))]
         let event_count = events.len();
 
         #[cfg(not(target_family = "wasm"))]
@@ -81,9 +84,7 @@ impl TelemetryApi {
         Ok(())
     }
 
-    /// Writes the last `max_event_count` events into disk. This is useful for persisting events
-    /// where we can't make a network call to Rudder (such as when the app quits). To flush these
-    /// events to Rudder, call `flush_events_to_rudder_from_disk`.
+    // Retained for the SendTelemetryToFile debug path; no network send ever occurs (ADR-0005).
     pub fn flush_and_persist_events(
         &self,
         max_event_count: usize,
@@ -92,7 +93,7 @@ impl TelemetryApi {
         self.flush_and_persist_events_at_path(
             max_event_count,
             settings_snapshot,
-            rudder_event_file_path(),
+            telemetry_event_file_path(),
         )
     }
 
