@@ -19,7 +19,7 @@ pub fn auth_secret_types_for_harness(_harness: Harness) -> &'static [AuthSecretT
 }
 
 pub fn learn_more_url_for_harness(_harness: Harness) -> &'static str {
-    ""
+    "https://github.com/warpdotdev/drive"
 }
 
 pub fn build_managed_secret_value(

@@ -19,6 +19,7 @@ impl GcpCloudProvider {
     }
 }
 
+// new() always errors, so these methods are unreachable — kept to satisfy the trait bound.
 impl CloudProvider for GcpCloudProvider {
     fn env_vars(&self) -> Result<HashMap<OsString, OsString>> {
         Err(CloudProviderSetupError::new(
