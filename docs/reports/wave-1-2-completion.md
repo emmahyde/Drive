@@ -64,7 +64,7 @@ A read-only adversarial verifier re-ran all of the above independently and retur
 
 ## Outstanding before Wave 3
 
-- **Three parked grills need proposed resolutions:** 0009 (CLI integration depth), 0010 (agent-assets semantics), 0011 (MCP host: elicitation/roots). ADR-0015 (secrets-vault backend) is also `Needs-grill` on the Linux-fallback thread, pending user sign-off.
+- **Three parked grills need proposed resolutions:** 0009 (CLI integration depth), 0010 (agent-assets semantics), 0011 (MCP host: elicitation/roots). ADR-0015 (secrets-vault backend) is also `Needs-grill` on the Linux-fallback thread, pending user sign-off. *(Update 2026-06-09: all four resolved — 0009/0010/0011 drafted and Accepted; 0015 Accepted with the Linux audit deferred to the Linux wave.)*
 - **Waves 3–5** (MCP + multi-agent hosting, budgets/metering, full local parity) were beyond this workflow's scope.
 
 ## Disk note

@@ -19,5 +19,6 @@ Status values: **Proposed** · **Accepted** · **Needs-grill** · **Superseded**
 | [0012](0012-full-parity-definition-of-done.md) | Fidelity: full local parity = definition of done | Accepted |
 | [0013](0013-mcp-config-propagation.md) | MCP server config — Drive as bidirectional config authority | Accepted |
 | [0014](0014-token-budgets-primitive.md) | Token budgets as a first-class primitive (per-run, opt-in on exhaustion) | Accepted (mechanism deferred) |
+| [0015](0015-secrets-vault-backend.md) | Secrets vault backend — OS keychain via `secure_storage` | Accepted (Linux/Windows audit deferred) |
 
-*Accepted* ADRs are decided and grounded in `../architecture-map.md`. ADR-0015's Linux-fallback thread remains Needs-grill.
+*Accepted* ADRs are decided and grounded in `../architecture-map.md`. No ADRs are currently Needs-grill; the deferred threads (0014 enforcement mechanism, 0015 non-macOS fallback audit) reopen with their owning waves.

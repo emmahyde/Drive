@@ -659,3 +659,7 @@ explicit `firebase_auth_api_key.is_empty()` assertion as standing guard.
 - User signed off on the three drafted ADRs; statuses flipped Proposed → Accepted in each ADR + index.
 - Reconciled doc set: SPEC header/§3 non-goals/§5.3–5.5 notes and PRD §6.3–6.5 grill flags now reference the accepted decisions; also cleared the stale §6.2 GRILL flag (ADR-0003 long since Accepted + implemented).
 - Remaining Needs-grill: only ADR-0015's Linux secure_storage fallback thread.
+
+## 2026-06-09 — ADR-0015 Linux thread deferred; 0015 Accepted
+- User decision: no Linux support needed now. ADR-0015 → Accepted; the secure_storage Linux/Windows fallback audit is deferred to whichever wave picks up the Linux target (not a Wave 2.5 precondition).
+- Reconciled: ADR index (added missing 0015 row), SPEC §5.6 header + §11.3 open question, completion-report grill note. Zero Needs-grill ADRs remain.

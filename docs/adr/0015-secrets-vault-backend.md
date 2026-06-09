@@ -1,6 +1,6 @@
 # ADR-0015: Secrets vault backend — OS keychain via `warpui_extras::secure_storage`
 
-- **Status:** Needs-grill
+- **Status:** Accepted (Linux/Windows fallback audit deferred — see grill note)
 - **Date:** 2026-06-09
 - **Deciders:** project author
 
@@ -43,7 +43,7 @@ The three alternative backends considered were:
 
 The "backend replacement" framing in earlier drafts of `SPEC.md §5.6` was incorrect: the keychain backend was already in place. The actual work is removing the GCP-federated layer on top of it.
 
-> **Grill note (status: Needs-grill):** the `warpui_extras::secure_storage` abstraction's Linux and Windows fallback behavior (Secret Service unavailable; headless environments) has not been audited for Drive's cross-platform story (ADR-0007). This should be verified before Wave 2.5 closes on non-macOS targets. Accepting this ADR on macOS is unblocked; cross-platform behavior is the open thread.
+> **Grill note (resolved 2026-06-09 — deferred):** the `warpui_extras::secure_storage` abstraction's Linux and Windows fallback behavior (Secret Service unavailable; headless environments) has not been audited. Decision: **deferred** — Linux support is out of current scope (macOS-only per ADR-0007's "Linux fast-follow" not yet scheduled). The audit becomes a precondition of whichever wave picks up the Linux target, not of Wave 2.5.
 
 ## Consequences
 

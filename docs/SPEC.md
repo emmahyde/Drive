@@ -218,7 +218,7 @@ The conformance gate for 2.3 is:
 *[Scaffold — Wave 3. ADR-0010 **Accepted**: discover in place (never copy/own the CLI agents' files), load natively into context assembly + palette, manage in one in-app UI; Drive-created assets write to `~/.agents` so other agents inherit them.]* Warp's existing skill subsystem (`app/src/ai/skills/`, `SkillManager` at `skill_manager.rs:54`) and rules loading (`metadata_project_rules.rs`; `~/.agents/AGENTS.md`) are the foundation; per-format adapters for `~/.claude` / `~/.codex` layouts are this section's spec work under 0010.
 
 ### 5.6 Secrets vault
-*PRD §6.6. ADR-0015 (Needs-grill). Remove `managed_secrets` / `managed_secrets_wasm` and their GCP egress; the OS-keychain backend is already in place.*
+*PRD §6.6. ADR-0015 (Accepted; non-macOS audit deferred). Remove `managed_secrets` / `managed_secrets_wasm` and their GCP egress; the OS-keychain backend is already in place.*
 
 **What is already done:** `ApiKeyManager` (`crates/ai/src/api_keys.rs:5-9, 349-394`) already uses `warpui_extras::secure_storage` (OS keychain on macOS) as its persistence backend — keys are serialized to JSON and stored under `"AiApiKeys"` with deferred async writes that avoid blocking event processing. No backend swap is needed or was ever needed. The `ApiKeyManager` init at `app/src/lib.rs:1336` is kept as-is.
 
@@ -341,13 +341,13 @@ The conformance gate for 2.3 is:
 
 1. **Upstream-rebase strategy (§10):** how to absorb future Warp changes onto the stripped fork.
 2. **`AuthState` shim deletion (§5.7):** deferred by ADR-0004; revisit post-refactor.
-3. **ADR-0015 Linux `secure_storage` fallback (§5.6):** `warpui_extras::secure_storage` behavior on Linux without a Secret Service daemon (headless CI, minimal environments) needs an audit before Wave 2.5 closes on non-macOS targets. Blocked on ADR-0015 moving from Needs-grill to Accepted.
+3. **ADR-0015 Linux `secure_storage` fallback (§5.6):** `warpui_extras::secure_storage` behavior on Linux without a Secret Service daemon (headless CI, minimal environments) needs an audit before any Linux target ships. **Deferred (2026-06-09):** Linux support is out of current scope; the audit is a precondition of the wave that picks up Linux, not of Wave 2.5 (ADR-0015 now Accepted).
 
 *Resolved (2026-06-09): `LocalMultiAgentBackend` event contract (§5.2) — `ResponseEvent::Type` has exactly three variants (`Init`, `ClientActions`, `Finished`); `StreamFinished::reason` has 8 sub-variants exhaustively enumerated from `app/src/ai/blocklist/controller.rs:2927-3054`. Crate home pinned to `crates/ai/`. `LocalProviderBackend` trait boundary defined. HTTP client injection pattern specified. Wave 2.2 conformance criteria specified (mock fixture + egress audit + env-var integration smoke). §5.2 and §9 updated.*
 
 *Resolved (2026-06-09): per-phase acceptance criteria — Wave 1 offline smoke test, Wave 2.2 provider adapter conformance criteria, and Wave 2.3 tool-loop conformance criteria added to §9.*
 
-*Resolved (2026-06-09): secrets vault backend — `ApiKeyManager` already uses `warpui_extras::secure_storage` (OS keychain); no backend swap needed. ADR-0015 drafted (Needs-grill for Linux fallback). §5.6 rewritten to describe the actual removal work.*
+*Resolved (2026-06-09): secrets vault backend — `ApiKeyManager` already uses `warpui_extras::secure_storage` (OS keychain); no backend swap needed. ADR-0015 Accepted (Linux-fallback audit deferred to the Linux wave). §5.6 rewritten to describe the actual removal work.*
 
 *Resolved (2026-06-09): Wave 2.3 stream tool-loop design — loop ownership (internal to `generate_multi_agent_output_local`), MCP dispatch wire protocol (via existing `CallMCPToolExecutor` path + injected `Arc<TemplatableMCPServerManager>`), shell command integration (emit tool call, delegate execution to `ShellCommandExecutor`, await result via `OrchestrationEventService`), deferred `ClientActions` emission triggers (all seven variants specified), loop termination policy (6 conditions, `MAX_TOOL_LOOP_TURNS = 32`), and 2.3 test specification (5 tests) added to §5.2 and §9.*
 
