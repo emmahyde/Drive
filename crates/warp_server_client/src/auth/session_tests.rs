@@ -50,6 +50,20 @@ fn unexpired_firebase_credentials_return_cached_token_without_refresh_events() {
 }
 
 #[test]
+fn local_credentials_return_no_auth_without_network_call() {
+    let auth_state = Arc::new(AuthState::new_logged_out_for_test());
+    auth_state.set_credentials(Some(Credentials::Local));
+    let (session, event_receiver) = session_with_state(auth_state);
+
+    // Local user is externally managed — no refresh should ever be attempted.
+    assert!(!session.allowed_to_refresh_token());
+    let token = block_on(session.get_or_refresh_access_token()).unwrap();
+
+    assert!(matches!(token, AuthToken::NoAuth));
+    assert!(event_receiver.try_recv().is_err(), "no auth events for local user");
+}
+
+#[test]
 fn api_key_exchange_defers_owner_type_until_user_properties_are_fetched() {
     let auth_state = Arc::new(AuthState::new_logged_out_for_test());
     let (session, _) = session_with_state(auth_state);

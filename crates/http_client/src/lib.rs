@@ -467,7 +467,7 @@ impl<'a> RequestBuilder<'a> {
 
     pub async fn send(self) -> Result<Response, ClientError> {
         let (client, request) = self.build_split();
-        client.execute(request?).await
+        client.execute(request.map_err(ClientError::Reqwest)?).await
     }
 
     pub fn json<T: Serialize + ?Sized>(self, json: &T) -> RequestBuilder<'a> {
@@ -811,7 +811,7 @@ impl<'c> oauth2::AsyncHttpClient<'c> for Client {
                         std::io::Error::new(
                             std::io::ErrorKind::PermissionDenied,
                             format!("egress denied: '{host}' not in allowlist (ADR-0002)"),
-                        )
+                        ),
                     ),
                 })?;
 
