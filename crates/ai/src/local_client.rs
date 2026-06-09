@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 pub struct LocalAIClient {
+    // Prevents direct struct-literal construction; all callers must go through `new()`.
     _private: (),
 }
 

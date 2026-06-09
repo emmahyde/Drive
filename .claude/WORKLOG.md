@@ -1,3 +1,28 @@
+# WORKLOG — wave2/spine
+
+## 2026-06-09
+
+### Task: 2.1-localaiclient — LocalAIClient + LocalMultiAgentBackend; inject at lib.rs:1126
+
+**Governing:** ADR-0003, SPEC §5.2
+
+**Files changed:**
+- `crates/ai/src/local_client.rs` — `LocalAIClient` struct (new)
+- `crates/ai/src/local_backend/mod.rs` — `LocalProviderBackend` trait + `LocalMultiAgentBackend` (new)
+- `crates/ai/src/local_backend/tests.rs` — 3 tests: `backend_is_stored_and_retrievable`, `ok_backend_yields_one_event`, struct construction (new)
+- `crates/ai/src/lib.rs` — added `pub mod local_backend; pub mod local_client;`
+- `app/src/ai/local_client_impl.rs` — `impl AIClient for LocalAIClient`; unlimited stub for `get_request_limit_info`; `Err("not supported in local mode")` for all cloud-only methods (new)
+- `app/src/ai/mod.rs` — added `pub(crate) mod local_client_impl;`
+- `app/src/ai/agent/api.rs` — added `pub(crate) mod local_impl;`
+- `app/src/ai/agent/api/local_impl.rs` — `generate_multi_agent_output_local` routing through `LocalMultiAgentBackend` (new)
+- `app/src/lib.rs:1126` — injected `LocalAIClient::new()` replacing `server_api_provider.as_ref(ctx).get_ai_client()`
+
+**Test results:** 249 `crates/ai` tests passing (5 new). `app` deferred-metal-blocked.
+
+**Commit:** cd95237
+
+---
+
 # WORKLOG — wave1/1.1-telemetry
 
 ## 2026-06-09

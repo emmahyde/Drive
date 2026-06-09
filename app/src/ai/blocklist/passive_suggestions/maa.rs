@@ -9,7 +9,8 @@ use warpui::r#async::SpawnedFutureHandle;
 use warpui::{Entity, EntityId, ModelContext, ModelHandle, SingletonEntity};
 
 use super::super::controller::{BlocklistAIController, BlocklistAIControllerEvent};
-use crate::ai::agent::api::generate_multi_agent_output;
+use crate::ai::agent::api::{generate_multi_agent_output, generate_multi_agent_output_local};
+use crate::ai::local_backend_provider::LocalBackendProvider;
 use crate::ai::agent::conversation::AIConversationId;
 use crate::ai::agent::{
     AIIdentifiers, FileContext, PassiveCodeDiffEntry, PassiveSuggestionTrigger,
@@ -176,12 +177,25 @@ impl PassiveSuggestionsModel {
         };
 
         let server_api = ServerApiProvider::as_ref(ctx).get();
+        let local_backend = LocalBackendProvider::as_ref(ctx).get();
         let (cancellation_tx, cancellation_rx) = futures::channel::oneshot::channel();
 
         let stream_handle = ctx.spawn(
             async move {
-                let stream_result =
-                    generate_multi_agent_output(server_api, request_params, cancellation_rx).await;
+                let stream_result = match local_backend {
+                    Some(backend) => {
+                        generate_multi_agent_output_local(
+                            backend,
+                            request_params,
+                            cancellation_rx,
+                        )
+                        .await
+                    }
+                    None => {
+                        generate_multi_agent_output(server_api, request_params, cancellation_rx)
+                            .await
+                    }
+                };
                 extract_suggestion_from_stream(stream_result).await
             },
             move |me, result, ctx| {

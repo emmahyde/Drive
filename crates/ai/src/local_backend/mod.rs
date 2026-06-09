@@ -30,12 +30,20 @@ pub trait LocalProviderBackend: Send + Sync + 'static {
 }
 
 pub struct LocalMultiAgentBackend {
+    /// ADR-0002: adapters must use this client, not construct their own reqwest::Client.
+    pub http_client: Arc<http_client::Client>,
     backend: Arc<dyn LocalProviderBackend>,
 }
 
 impl LocalMultiAgentBackend {
-    pub fn new(backend: Arc<dyn LocalProviderBackend>) -> Arc<Self> {
-        Arc::new(Self { backend })
+    pub fn new(
+        http_client: Arc<http_client::Client>,
+        backend: Arc<dyn LocalProviderBackend>,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            http_client,
+            backend,
+        })
     }
 
     pub fn backend(&self) -> &Arc<dyn LocalProviderBackend> {

@@ -1127,6 +1127,16 @@ pub(crate) fn initialize_app(
     let ai_client: std::sync::Arc<dyn server::server_api::ai::AIClient> =
         ::ai::local_client::LocalAIClient::new();
 
+    // SPEC §5.2: LocalBackendProvider decouples dispatch call sites from ServerApiProvider.
+    let local_http_client = server_api_provider.as_ref(ctx).get_http_client();
+    let local_backend = ::ai::local_backend::LocalMultiAgentBackend::new(
+        local_http_client,
+        ai::local_client_impl::new_stub_backend(),
+    );
+    ctx.add_singleton_model(move |_ctx| {
+        ai::local_backend_provider::LocalBackendProvider::new_local(local_backend)
+    });
+
     ctx.add_singleton_model(|_ctx| AuthStateProvider::new(auth_state.clone()));
 
     ctx.add_singleton_model(AppTelemetryContextProvider::new_context_provider);

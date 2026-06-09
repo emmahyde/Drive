@@ -1,11 +1,29 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use ai::index::full_source_code_embedding::store_client::IntermediateNode;
 use ai::index::full_source_code_embedding::{
     self, ContentHash, EmbeddingConfig, NodeHash, RepoMetadata,
 };
+use ai::local_backend::{LocalProviderBackend, ProviderStream, RequestParams};
 use ai::local_client::LocalAIClient;
 use async_trait::async_trait;
+use futures::stream;
+
+// Wave 2.2: replace with real provider adapters.
+pub(crate) struct StubLocalProviderBackend;
+
+#[cfg_attr(not(target_family = "wasm"), async_trait)]
+#[cfg_attr(target_family = "wasm", async_trait(?Send))]
+impl LocalProviderBackend for StubLocalProviderBackend {
+    async fn stream_request(&self, _params: RequestParams) -> ProviderStream {
+        Box::pin(stream::empty())
+    }
+}
+
+pub(crate) fn new_stub_backend() -> Arc<dyn LocalProviderBackend> {
+    Arc::new(StubLocalProviderBackend)
+}
 use warp_graphql::queries::get_conversation_usage::ConversationUsage;
 use warp_graphql::queries::get_scheduled_agent_history::ScheduledAgentHistory;
 use warp_multi_agent_api::ConversationData;
@@ -86,7 +104,28 @@ impl AIClient for LocalAIClient {
     }
 
     async fn get_available_harnesses(&self) -> Result<Vec<HarnessAvailability>, anyhow::Error> {
-        Ok(vec![])
+        use warp_cli::agent::Harness;
+        // TODO(Wave 3): check CLI presence at runtime; for now all are enabled so selector is non-empty.
+        Ok(vec![
+            HarnessAvailability {
+                harness: Harness::Claude,
+                display_name: "Claude Code".to_string(),
+                enabled: true,
+                available_models: vec![],
+            },
+            HarnessAvailability {
+                harness: Harness::OpenCode,
+                display_name: "OpenCode".to_string(),
+                enabled: true,
+                available_models: vec![],
+            },
+            HarnessAvailability {
+                harness: Harness::Codex,
+                display_name: "Codex".to_string(),
+                enabled: true,
+                available_models: vec![],
+            },
+        ])
     }
 
     async fn get_conversation_usage_history(

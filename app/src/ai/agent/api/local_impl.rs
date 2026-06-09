@@ -8,7 +8,6 @@ use ai::local_backend::{LocalMultiAgentBackend, RequestParams as BackendRequestP
 
 use super::convert_to::convert_input;
 
-/// Local analogue of `generate_multi_agent_output` (cloud path: `api/impl.rs:14`).
 pub async fn generate_multi_agent_output_local(
     backend: Arc<LocalMultiAgentBackend>,
     mut params: RequestParams,
