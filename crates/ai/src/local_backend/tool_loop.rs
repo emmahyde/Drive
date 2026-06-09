@@ -164,7 +164,7 @@ where
                                 },
                             ),
                         );
-                        let _ = tx.unbounded_send(Err(e));
+                        let _ = tx.unbounded_send(Err(e.into()));
                         break;
                     }
                     Ok(ev) => {

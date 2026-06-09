@@ -94,3 +94,38 @@ fn allowlisted_host_is_permitted() {
         "allowlisted host should not be blocked"
     );
 }
+
+/// Provider API hosts used by drive_providers — must be blocked by default (ADR-0002)
+/// and only reachable when explicitly allowlisted by the caller who supplies the client.
+const PROVIDER_HOSTS: &[&str] = &[
+    "api.openai.com",
+    "api.anthropic.com",
+    "generativelanguage.googleapis.com",
+];
+
+#[test]
+fn default_client_blocks_provider_hosts() {
+    for host in PROVIDER_HOSTS {
+        let url = format!("https://{host}/test");
+        assert_egress_denied(&url);
+    }
+}
+
+#[test]
+// This test makes real TCP connection attempts per host.  In sandboxed CI the
+// connections will be refused or time out, but that is fine: any error except
+// `EgressDenied` confirms the allowlist pass-through is working.  The single-
+// host `allowlisted_host_is_permitted` test above uses the same pattern.
+fn provider_host_is_reachable_when_allowlisted() {
+    for host in PROVIDER_HOSTS {
+        let mut client = Client::new();
+        client.set_egress_allowlist(vec![host.to_string()]);
+        let url = format!("https://{host}/v1/test");
+        let request = client.get(&url).build().expect("should build");
+        let result = futures::executor::block_on(client.execute(request));
+        assert!(
+            !matches!(result, Err(ClientError::EgressDenied(_))),
+            "allowlisted provider host '{host}' must not be blocked"
+        );
+    }
+}

@@ -51,9 +51,11 @@ strsim.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt"] }
 futures.workspace = true
+async-stream.workspace = true
+http_client.workspace = true
+reqwest.workspace = true
 generic-array = "0.14.7"
 derivative.workspace = true
-http_client.workspace = true
 warp_core.workspace = true
 warp_terminal.workspace = true
 warp_util.workspace = true
@@ -82,6 +84,8 @@ http_client = { workspace = true, features = ["test-util"] }
 tempfile.workspace = true
 virtual-fs.workspace = true
 warp_core = { workspace = true, features = ["test-util"] }
+mockito.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 
 [build-dependencies]
 anyhow.workspace = true

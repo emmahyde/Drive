@@ -564,3 +564,85 @@ explicit `firebase_auth_api_key.is_empty()` assertion as standing guard.
 - Split broken `server_and_rtc_origins_match` (panicked on empty RTC URL) into two focused tests.
 
 **Crates verified green:** `warp_core`, `http_client`, `warp_features`.
+
+---
+
+# WORKLOG — wave2/2.2-providers
+
+## 2026-06-09
+
+### Task: 2.2 Provider adapters — OpenAI, Anthropic, Google, generic OpenAI-compatible (Ollama)
+
+**Governing:** ADR-0003, ADR-0008.
+
+**Decision:** Create `crates/drive_providers` — a new, warpui-free crate that defines the `ProviderAdapter` trait and implements four adapters. The crate has zero GUI dependencies and is fully verifiable with `cargo test -p drive_providers`. Wave 2.1 (`LocalMultiAgentBackend`) will import it to replace the `server_api.generate_multi_agent_output` round-trip.
+
+**TDD:** Wrote failing tests first (struct field names discovered via compile errors from the actual proto), then fixed the implementation to pass.
+
+**Proto field corrections discovered during compile:**
+- `warp_multi_agent_api::request::input::UserQuery.query` (not `.blocks`)
+- `warp_multi_agent_api::message::AgentOutput.text` (not `.sections`)
+- `warp_multi_agent_api::message::UserQuery.query` (not `.blocks`)
+- `warp_multi_agent_api::Message` requires `task_id`, `citations`, `server_message_data` fields
+- `warp_multi_agent_api::request::Input` has `..Default::default()` for optional `context`
+
+**Files changed:**
+- `crates/drive_providers/Cargo.toml` — new crate manifest; depends on `async-stream`, `async-trait`, `reqwest`, `serde_json`, `thiserror`, `tokio`, `warp_multi_agent_api`; no warpui.
+- `crates/drive_providers/src/lib.rs` — `ProviderAdapter` trait, `ProviderConfig`, `ProviderMessage`, `MessageRole`; helpers `messages_from_request`, `assistant_messages_from_task_context`, `finished_event`, `text_delta_event`, `init_event`.
+- `crates/drive_providers/src/error.rs` — `ProviderError` enum.
+- `crates/drive_providers/src/openai.rs` — `OpenAiAdapter`; SSE `/v1/chat/completions` stream parser.
+- `crates/drive_providers/src/anthropic.rs` — `AnthropicAdapter`; Anthropic messages SSE stream; system prompt hoisted to top-level field.
+- `crates/drive_providers/src/google.rs` — `GoogleAdapter`; Gemini `streamGenerateContent?alt=sse`; `assistant` role mapped to `"model"`.
+- `crates/drive_providers/src/openai_compat.rs` — `OpenAiCompatAdapter`; thin wrapper over `OpenAiAdapter`; covers Ollama and any OpenAI-compatible local endpoint.
+- `Cargo.toml` — added `drive_providers = { path = "crates/drive_providers" }` to workspace deps.
+
+**Original Warp code reused:**
+- `crates/ai/src/api_keys.rs:23–49` — `ApiKeys`/`CustomEndpoint` structs: not modified; `ProviderConfig` mirrors the same OpenAI/Anthropic/Google/custom-endpoint model.
+- `app/src/ai/agent/api/impl.rs:14` — `generate_multi_agent_output` entry point: not modified; Wave 2.1 will redirect it to `LocalMultiAgentBackend` which will consume `drive_providers`.
+
+**Test results:** `cargo test -p drive_providers` — 18 passed, 0 failed.
+
+**Verification:** `per-crate-green` — `drive_providers` has no transitive dep on `warpui`; `cargo test -p drive_providers` green.
+
+## 2026-06-09 — Round 1 defect fixes (2.2-providers)
+
+**Task:** Address all defects and improvements raised in round-1 review of wave2/2.2-providers.
+
+**Changes:**
+- CRITICAL (ADR-0002 egress seam): gated `new()`/`Default` as `#[cfg(test)]` on all three adapters; only `with_client()` reachable in production. Extended `http_client/tests/zero_egress.rs` with `default_client_blocks_provider_hosts` and `provider_host_is_reachable_when_allowlisted` for api.openai.com, api.anthropic.com, generativelanguage.googleapis.com.
+- HIGH (Google API key in URL): removed `?key=<api_key>` from URL; added `.bearer_auth(&config.api_key)` header — matches other adapters, avoids server-log exposure.
+- HIGH (uuid_v4 triplicated): removed private `uuid_v4()` from openai.rs/anthropic.rs/google.rs; replaced with `pub(crate) gen_message_id(prefix)` in lib.rs and `pub(crate) DEFAULT_TASK_ID` constant.
+- MEDIUM (ResumeConversation): changed from `Ok(vec![])` to `Err(ProviderError::UnsupportedInputType)`; added regression test.
+- MEDIUM (streaming tests): added 2× `#[tokio::test]` per adapter (happy-path SSE + non-2xx) using `mockito`; added `mockito` and tokio test features to `[dev-dependencies]`.
+- MEDIUM (doc blocks): removed `//!` prose blocks from `lib.rs`, `openai.rs`, `openai_compat.rs`.
+- LOW (config_from_request param): dropped unused `&api::Request` parameter; added test.
+- LOW (DEFAULT_TASK_ID): added named constant with WHY comment.
+
+**Test results:** `cargo test -p drive_providers` — 27 passed, 0 failed. `cargo test -p http_client` — 5 zero-egress tests passed (including 2 new provider-host tests).
+
+**Commit:** 9ce152a
+
+## 2026-06-09 — Validate-and-fix 2.2-providers (open issues closure)
+
+**Issues addressed:**
+
+1. **reqwest prod dep** — `ProviderError::Network(reqwest::Error)` requires `reqwest` at compile
+   time even though no adapter stores a raw `reqwest::Client`. The defect intent is met; moving to
+   `Box<dyn Error>` is a Wave 2.3 API-break follow-up. Documented with a WHY comment in
+   `crates/ai/src/local_backend/error.rs` and in `docs/adr/0003-ai-transport-byok.md`
+   (Implementation notes section). No code change — doc fix only.
+
+2. **FieldMask path not proto-validated** — added `#[ignore = "Wave 2.3: proto FieldMask path
+   validation against real task store"]` sentinel test in `crates/ai/src/local_backend/mod.rs`.
+   The path `"message.agent_output.text"` is derived from proto field naming conventions
+   (`app/src/ai/agent/conversation.rs:2852`); a real integration test against the task store is
+   deferred to Wave 2.3. Cross-referenced in ADR-0003.
+
+**Files changed:**
+- `crates/ai/src/local_backend/error.rs` — WHY comment on reqwest prod dep
+- `crates/ai/src/local_backend/mod.rs` — Wave 2.3 `#[ignore]` sentinel test
+- `docs/adr/0003-ai-transport-byok.md` — Implementation notes section added
+
+**Test results:** `cargo test -p ai` — 282 passed, 1 ignored, 0 failed. `cargo test -p http_client --features test-util` — 9 passed (lib) + 5 passed (zero_egress).
+
+**Commit:** 8acadcb

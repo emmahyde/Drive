@@ -81,6 +81,19 @@ We will implement a **`LocalAIClient`** and a **`LocalMultiAgentBackend`**, inje
 - **Negative / cost:** porting Warp's server-side request translation client-side is the main engineering effort; codebase-search parity is deferred.
 - **Neutral / follow-ups:** tool-call schemas already map closely to Anthropic's tool-use format; a local embedding runtime (e.g. `fastembed` + a local vector store) is a later workstream. `MAX_TOOL_LOOP_TURNS` may be made user-configurable in a later wave.
 
+## Implementation notes (Wave 2.2)
+
+**reqwest as a prod dep in `crates/ai`:** `ProviderError::Network(reqwest::Error)` holds the
+`reqwest::Error` type directly, so `reqwest` must be a prod (not dev-only) dependency even though
+no adapter stores a raw `reqwest::Client`. The defect intent — no adapter constructs its own
+HTTP client, all traffic is gated through `http_client::Client` — is fully met. Migrating
+`Network` to `Box<dyn Error>` or `String` is a Wave 2.3 API-break follow-up if desired.
+
+**FieldMask path `"message.agent_output.text"`** in `AppendToMessageContent` is derived from
+proto field naming conventions (`app/src/ai/agent/conversation.rs:2852`) and is not validated
+by a proto reflection test in Wave 2.2. A sentinel test (`#[ignore]`) exists in
+`crates/ai/src/local_backend/mod.rs`; replace it with a real integration test in Wave 2.3.
+
 ## References
 
 - `architecture-map.md` §6.
