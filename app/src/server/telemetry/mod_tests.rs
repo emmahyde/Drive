@@ -3,6 +3,12 @@ use virtual_fs::VirtualFS;
 
 use super::*;
 
+// TelemetryApi must carry no HTTP client — structural egress guarantee (ADR-0005).
+#[test]
+fn telemetry_api_has_no_client_field() {
+    let _api: TelemetryApi = TelemetryApi;
+}
+
 // Tests that events with UGC are not persisted to desk.
 #[test]
 fn test_persist_events_doesnt_include_ugc_events() {
