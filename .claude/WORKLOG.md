@@ -1,5 +1,26 @@
 # WORKLOG — wave2/spine
 
+## 2026-06-09 (round 2) — FIX 2.1-localaiclient
+
+### Defects fixed
+
+1. **HIGH (ADR-0003):** `local_impl.rs` — added `api_keys: params.api_keys` and `custom_model_providers: params.custom_model_providers` to the `Settings` block. These are the BYOK fields; without them provider adapters receive `None` credentials at the Wave-2.2 seam.
+2. **HIGH (security):** `local_impl.rs` — added `if params.should_redact_secrets { redaction::redact_inputs(&mut params.input); }` before `convert_input`. Added `use crate::ai::agent::redaction;` import. `mut params` is now justified.
+3. **LOW (compiler warning):** `mut params` at `local_impl.rs:13` is now used (redaction), resolving the `unused_mut` warning.
+
+### Improvements applied
+
+- `local_backend_provider.rs:18` — `new_cloud()` changed from `pub` to `pub(crate)` (no non-test external callers).
+- `local_impl.rs` — inline comment distinguishing intentional Wave-2.3 deferrals (`planning_enabled`, `mcp_context`, `autonomy_level`, etc.) from the `api_keys` omission which was a bug.
+- `local_backend_provider.rs` — added `local_mode_returns_some` test (symmetric to `cloud_mode_returns_none`); uses inline `NullBackend` stub.
+
+### Verification
+
+- `cargo test -p ai` — 251 passed, 0 failed (unchanged; ai crate has no warpui dep).
+- `app` crate: deferred-metal-blocked (warpui/Metal transitive dep confirmed via `cargo tree -p ai -i warpui` returning no match — `ai` itself is clean; `app` is the warpui boundary).
+
+---
+
 ## 2026-06-09
 
 ### Task: 2.1-localaiclient — LocalAIClient + LocalMultiAgentBackend; inject at lib.rs:1126

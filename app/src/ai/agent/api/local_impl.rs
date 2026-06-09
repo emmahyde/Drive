@@ -3,6 +3,7 @@ use std::sync::Arc;
 use futures::StreamExt as _;
 
 use super::{ConvertToAPITypeError, RequestParams, ResponseStream};
+use crate::ai::agent::redaction;
 use crate::server::server_api::AIApiError;
 use ai::local_backend::{LocalMultiAgentBackend, RequestParams as BackendRequestParams};
 
@@ -14,6 +15,10 @@ pub async fn generate_multi_agent_output_local(
     cancellation_rx: futures::channel::oneshot::Receiver<()>,
 ) -> Result<ResponseStream, ConvertToAPITypeError> {
     use warp_multi_agent_api as api;
+
+    if params.should_redact_secrets {
+        redaction::redact_inputs(&mut params.input);
+    }
 
     let input = convert_input(params.input)?;
 
@@ -30,6 +35,9 @@ pub async fn generate_multi_agent_output_local(
                 base_model_context_window_limit: params.context_window_limit.unwrap_or(0),
                 ..Default::default()
             }),
+            api_keys: params.api_keys,
+            custom_model_providers: params.custom_model_providers,
+            // Wave-2.3: planning_enabled, mcp_context, autonomy_level, isolation_level, etc. deferred — stub backend ignores them.
             ..Default::default()
         }),
         ..Default::default()
