@@ -1,6 +1,8 @@
 #[cfg(test)]
 mod tests;
 
+pub mod tool_loop;
+
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -17,6 +19,7 @@ pub type ProviderStream = Pin<Box<dyn Stream<Item = ProviderEvent> + Send + 'sta
 #[cfg(target_family = "wasm")]
 pub type ProviderStream = Pin<Box<dyn Stream<Item = ProviderEvent>>>;
 
+#[derive(Clone)]
 pub struct RequestParams {
     /// Protobuf request forwarded from `generate_multi_agent_output`.
     pub request: warp_multi_agent_api::Request,

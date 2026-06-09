@@ -9,11 +9,13 @@ use warp_multi_agent_api::response_event;
 use warpui::{Entity, ModelContext, SingletonEntity};
 
 use crate::ai::agent::api::{
-    self, generate_multi_agent_output, generate_multi_agent_output_local, ConvertToAPITypeError,
+    self, generate_multi_agent_output, generate_multi_agent_output_local, mcp_peer_lookup_for,
+    ConvertToAPITypeError,
 };
 use crate::ai::agent::conversation::AIConversationId;
 use crate::ai::agent::{AIIdentifiers, CancellationReason};
 use crate::ai::local_backend_provider::LocalBackendProvider;
+use crate::ai::mcp::TemplatableMCPServerManager;
 use crate::network::NetworkStatus;
 use crate::server::server_api::ServerApiProvider;
 use crate::{report_error, send_telemetry_from_ctx};
@@ -87,6 +89,7 @@ impl ResponseStream {
     ) -> Self {
         let server_api = ServerApiProvider::as_ref(ctx).get();
         let local_backend = LocalBackendProvider::as_ref(ctx).get();
+        let peer_lookup = mcp_peer_lookup_for(TemplatableMCPServerManager::as_ref(ctx));
         let (cancellation_tx, cancellation_rx) = oneshot::channel();
         let start_time = Local::now();
 
@@ -96,8 +99,13 @@ impl ResponseStream {
             async move {
                 match local_backend {
                     Some(backend) => {
-                        generate_multi_agent_output_local(backend, params_clone, cancellation_rx)
-                            .await
+                        generate_multi_agent_output_local(
+                            backend,
+                            peer_lookup,
+                            params_clone,
+                            cancellation_rx,
+                        )
+                        .await
                     }
                     None => {
                         generate_multi_agent_output(server_api, params_clone, cancellation_rx)
@@ -166,11 +174,18 @@ impl ResponseStream {
         let params = self.params.clone();
         let server_api = ServerApiProvider::as_ref(ctx).get();
         let local_backend = LocalBackendProvider::as_ref(ctx).get();
+        let peer_lookup = mcp_peer_lookup_for(TemplatableMCPServerManager::as_ref(ctx));
         let _ = ctx.spawn(
             async move {
                 match local_backend {
                     Some(backend) => {
-                        generate_multi_agent_output_local(backend, params, cancellation_rx).await
+                        generate_multi_agent_output_local(
+                            backend,
+                            peer_lookup,
+                            params,
+                            cancellation_rx,
+                        )
+                        .await
                     }
                     None => generate_multi_agent_output(server_api, params, cancellation_rx).await,
                 }

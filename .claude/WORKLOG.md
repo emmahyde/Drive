@@ -1,5 +1,40 @@
 # WORKLOG — wave2/spine
 
+## 2026-06-09 — 2.3-stream-toolloop
+
+### Task: Streaming + client-side tool-call loop (SPEC §5.2 Wave 2.3)
+
+**Governing:** ADR-0003, SPEC §5.2 Wave 2.3
+
+**Files changed:**
+- `crates/ai/src/local_backend/tool_loop.rs` — `run_tool_loop` async fn + `ToolDispatcher` trait (new)
+- `crates/ai/src/local_backend/tool_loop_tests.rs` — 5 conformance tests (new)
+- `crates/ai/src/local_backend/mod.rs` — added `pub mod tool_loop;`, `#[derive(Clone)]` on `RequestParams`
+- `app/src/ai/agent/api/local_impl.rs` — `AppToolDispatcher`, `build_peer_lookup`, `mcp_peer_lookup_for`; `generate_multi_agent_output_local` wired to tool loop
+- `app/src/ai/agent/api.rs` — re-exported `PeerLookup` and `mcp_peer_lookup_for`
+- `app/src/ai/blocklist/controller/response_stream.rs` — updated 2 call sites to pass `peer_lookup`
+- `app/src/ai/blocklist/passive_suggestions/maa.rs` — updated 1 call site to pass `peer_lookup`
+
+**Decisions:**
+- Loop lives in `crates/ai/src/local_backend/tool_loop.rs` (no `warpui` dep — testable)
+- `ToolDispatcher` trait injectable for MCP + shell dispatch; `AppToolDispatcher` in `app/` pre-builds `ReconnectingPeer` map from current active servers before spawn boundary
+- `PeerLookup` closure captures pre-built peers synchronously from model context before `ctx.spawn`
+- Shell commands: emit pending result, real result re-injected by `ShellCommandExecutor` + `inject_pending_events_for_request` (unchanged SPEC §5.2 shell command integration)
+- `MAX_TOOL_LOOP_TURNS = 32`; `RollbackTransaction` on fatal exit; `CommitTransaction` + `UpdateTaskSummary`/`UpdateTaskDescription` on natural stop
+
+**Test results (Wave 2.3 conformance gate — SPEC §9):**
+1. `multi_turn_fixture_emits_expected_event_sequence` — PASS
+2. `max_turn_termination_emits_internal_error_after_32_dispatches` — PASS
+3. `cancellation_after_turn1_resolves_without_finished` — PASS
+4. `mcp_error_appends_error_result_and_continues` — PASS
+5. `tool_loop_uses_shared_http_client_not_own_reqwest` — PASS
+
+`cargo test -p ai`: 256 passed, 0 failed
+`cargo tree -p ai -i warpui`: no match (ai crate clean)
+`app` crate: deferred-metal-blocked (warpui/Metal transitive dep)
+
+---
+
 ## 2026-06-09 (round 2) — FIX 2.1-localaiclient
 
 ### Defects fixed
