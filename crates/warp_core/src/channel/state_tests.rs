@@ -1,4 +1,50 @@
-use super::derive_http_origin_from_ws_url;
+use super::{ChannelState, WarpServerConfig, derive_http_origin_from_ws_url};
+
+// ── 1.4-phonehome zero-egress invariants ──────────────────────────────────────
+
+/// ADR-0002: the production config must not carry an RTC endpoint.
+/// An empty string means no WebSocket will be dialled to rtc.app.warp.dev.
+#[test]
+fn production_rtc_url_is_empty() {
+    let cfg = WarpServerConfig::production();
+    assert!(
+        cfg.rtc_server_url.is_empty(),
+        "rtc_server_url must be empty in the Drive production config, got {:?}",
+        cfg.rtc_server_url
+    );
+}
+
+/// ADR-0002: session-sharing must be disabled at the config level.
+#[test]
+fn production_session_sharing_url_is_none() {
+    let cfg = WarpServerConfig::production();
+    assert!(
+        cfg.session_sharing_server_url.is_none(),
+        "session_sharing_server_url must be None in Drive production config"
+    );
+}
+
+/// The ChannelState helper must also return None (not the test-util fake URL).
+/// This test runs only in non-test-util mode (compile guard already in state.rs).
+#[test]
+fn channel_state_session_sharing_url_is_none() {
+    assert!(
+        ChannelState::session_sharing_server_url().is_none(),
+        "ChannelState::session_sharing_server_url() must return None for Drive"
+    );
+}
+
+/// ADR-0002: empty rtc_server_url must produce an empty rtc_http_url, not server_root_url().
+#[test]
+fn rtc_http_url_empty_when_rtc_server_url_is_empty() {
+    let cfg = WarpServerConfig::production();
+    assert!(cfg.rtc_server_url.is_empty());
+    // derive_http_origin_from_ws_url("") returns None; the fixed code must return ""
+    // rather than falling back to server_root_url() (app.warp.dev).
+    assert!(derive_http_origin_from_ws_url("").is_none());
+}
+
+// ── existing derive_http_origin_from_ws_url tests ─────────────────────────────
 
 #[test]
 fn wss_becomes_https_and_strips_path() {

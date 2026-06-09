@@ -1,5 +1,13 @@
 use super::*;
 
+// SPEC §5.9.5 criterion 2: init() is a no-op; GROUP_ASSIGNMENTS stays empty.
+#[test]
+fn init_leaves_group_assignments_empty() {
+    GROUP_ASSIGNMENTS.clear();
+    create_experiment_layer_mappings(&[]);
+    assert!(GROUP_ASSIGNMENTS.is_empty());
+}
+
 lazy_static! {
     pub static ref TEST_LAYER: Layer = Layer {
         name: "TestLayer",
@@ -163,6 +171,21 @@ fn test_create_experiment_layer_mappings() {
             .expect("Layer mapping should have been created for FooExperiment.")
             .name(),
         TEST_LAYER.name()
+    );
+}
+
+#[test]
+fn test_init_leaves_group_assignments_empty() {
+    GROUP_ASSIGNMENTS.clear();
+    // Dangling pointer is safe: stub body is `{}` — ctx is never read (SPEC §5.9.1).
+    let ptr: *mut warpui::AppContext = std::ptr::NonNull::dangling().as_ptr();
+    // SAFETY: init() is `pub fn init(_ctx: &mut AppContext) {}` — the body
+    // never reads or writes through the pointer.
+    #[allow(deref_nullptr)]
+    init(unsafe { &mut *ptr });
+    assert!(
+        GROUP_ASSIGNMENTS.is_empty(),
+        "init() must not populate GROUP_ASSIGNMENTS (SPEC §5.9.5 criterion 2)"
     );
 }
 

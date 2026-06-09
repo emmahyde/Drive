@@ -273,78 +273,12 @@ pub trait Experiment<T: Experiment<T>>: FromStr {
             .map_err(|e| anyhow::anyhow!("Failed to parse GroupId: {:?}", e))
     }
 
-    /// Gets the assigned group of the experiment for the current user. Returns None
-    /// if the user is not in this experiment.
-    ///
-    /// TODO: we should investigate if we can suffice with just a AppContext
-    /// here to allow `get_group` to be used when a AppContext isn't available
-    /// (e.g. when rendering a view). We currently need it because `get_group`
-    /// might emit telemetry.
-    fn get_group(ctx: &mut AppContext) -> Option<T>
+    /// Always returns `None` — A/B assignment is disabled in Drive (SPEC §5.9.1).
+    fn get_group(_ctx: &mut AppContext) -> Option<T>
     where
         <T as FromStr>::Err: fmt::Debug,
     {
-        // Check if we have cached the group assignment in memory.
-        if let Some(variant) = GROUP_ASSIGNMENTS.get(Self::name()) {
-            match T::from_str(*variant) {
-                Ok(group) => return Some(group),
-                Err(e) => {
-                    if cfg!(debug_assertions) {
-                        panic!("{INVALID_GROUP_ASSIGNMENT_ERR}: {e:?}");
-                    } else {
-                        log::error!("{INVALID_GROUP_ASSIGNMENT_ERR}: {e:?}");
-                    }
-                }
-            };
-        }
-
-        let mut assigned_group = None;
-
-        // Check for user override. Only used in local and dev builds or if the
-        // this experiment allows overrides.
-        if Self::can_use_user_override(ChannelState::channel()) {
-            if let Some(variant) = USER_OVERRIDES.get(Self::name()) {
-                match T::from_str(&variant) {
-                    Ok(group) => assigned_group = Some(group),
-                    Err(e) => {
-                        log::error!("{INVALID_USER_OVERRIDE_ERR}: {e:?}");
-                    }
-                };
-            }
-        }
-
-        // If there was no override, derive the assignment from the user's anonymous id.
-        if assigned_group.is_none() {
-            let anonymous_id = AuthStateProvider::as_ref(ctx).get().anonymous_id();
-            assigned_group = Self::layer().get_assigned_group(&anonymous_id);
-
-            if let Some(group) = assigned_group.as_ref() {
-                let group_assignment = group.variant();
-                // Send synchronously since this we rely on this event to collect experiment data.
-                send_telemetry_sync_from_app_ctx!(
-                    crate::server::telemetry::TelemetryEvent::ExperimentTriggered {
-                        experiment: Self::name(),
-                        layer: Self::layer().name(),
-                        group_assignment,
-                    },
-                    ctx
-                );
-            }
-        }
-
-        // If the user is in a group for this experiment, cache the result of
-        // the work above and do any one-time accounting.
-        if let Some(group) = assigned_group.as_ref() {
-            GROUP_ASSIGNMENTS.insert(Self::name(), group.variant());
-
-            #[cfg(feature = "crash_reporting")]
-            {
-                let tag_name = format!("warp.experiments.{}", Self::name());
-                crate::crash_reporting::set_tag(&tag_name, group.variant());
-            }
-        }
-
-        assigned_group
+        None
     }
 
     /// Overrides the user's assigned group for this experiment for the remainder
@@ -393,11 +327,8 @@ fn set_user_overrides(ctx: &mut AppContext) {
     }
 }
 
-/// Initializes the experiment framework.
-pub fn init(ctx: &mut AppContext) {
-    create_experiment_layer_mappings(&LAYERS);
-    set_user_overrides(ctx);
-}
+/// No-op: A/B framework is disabled in Drive (SPEC §5.9.1).
+pub fn init(_ctx: &mut AppContext) {}
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]
