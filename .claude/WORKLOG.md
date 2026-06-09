@@ -1,5 +1,28 @@
 # WORKLOG — wave1/1.3-sync-strip
 
+## Round-4 defect fixes (2026-06-09)
+
+### Defects addressed
+- HIGH: Removed `set_pending_content_changes_status(InFlight)` call from `retry_all_failed`
+  (`app/src/drive/index.rs` lines 3877-3879). No transport consumer fires the decrement
+  callback, so objects were permanently stuck in InFlight. Local objects are already
+  persisted to SQLite — no in-flight tracking needed.
+- Removed now-dead imports `CloudObjectSyncStatus` and `NumInFlightRequests` from index.rs.
+
+### Improvements applied
+- MEDIUM: Dropped vacuously-true banned/seen loop in `before_request_hook_records_host`
+  (`crates/http_client/src/lib.rs`). `seen` is always empty (no real request made);
+  added one-line comment pointing to the deferred integration test.
+- LOW: Replaced stale 3-bullet doc block on `UpdateManager` with accurate 2-line doc
+  (`app/src/server/cloud_objects/update_manager.rs`).
+- LOW: Added `// NoopObjectClient — transport removed (ADR-0006); Wave 2 will drop this field`
+  on `object_client` field in `UpdateManager`.
+
+### Tests
+- Added `test_retry_all_failed_does_not_set_in_flight` to `app/src/drive/index_tests.rs`
+  (deferred-metal-blocked; uses warpui::App).
+- `cargo test -p http_client` — 7 passed.
+
 ## 2026-06-09
 
 ### Task started

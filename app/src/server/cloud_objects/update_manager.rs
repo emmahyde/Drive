@@ -183,14 +183,11 @@ where
     pub entrypoint: CloudObjectEventEntrypoint,
 }
 
-/// The UpdateManager is responsible for delegating work
-/// when there is an update to an object (e.g. via a user interaction or
-/// a message from the server). Specifically, it will
-/// - write to SQLite
-/// - interact with the CloudModel to update the in-memory state used by the object views
-/// - interact with the SyncQueue by enqueueing an event
+/// Delegates object-update work: local SQLite writes and CloudModel in-memory sync.
+/// No cloud transport (ADR-0006).
 pub struct UpdateManager {
     model_event_sender: Option<SyncSender<ModelEvent>>,
+    // NoopObjectClient — transport removed (ADR-0006); Wave 2 will drop this field
     object_client: Arc<dyn ObjectClient>,
     next_poll_abort_handle: Option<AbortHandle>,
     in_flight_request_abort_handle: Option<AbortHandle>,

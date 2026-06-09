@@ -244,6 +244,39 @@ fn test_retry_menu_item_logic() {
     })
 }
 
+/// Without a transport consumer, InFlight is never decremented — objects would be permanently stuck (ADR-0006).
+#[test]
+fn test_retry_all_failed_does_not_set_in_flight() {
+    use crate::drive::index::DriveIndexAction;
+    App::test(ASSETS, |mut app| async move {
+        initialize_app(&mut app);
+        let index = create_index(&mut app);
+        let sync_id = create_workflow(&mut app);
+        let cloud_object_type_and_id: CloudObjectTypeAndId =
+            CloudObjectTypeAndId::from_id_and_type(sync_id, ObjectType::Workflow);
+
+        set_object_in_error(&mut app, &cloud_object_type_and_id);
+
+        CloudModel::handle(&app).update(&mut app, |cloud_model, _ctx| {
+            let object = cloud_model.get_mut_by_uid(&cloud_object_type_and_id.uid()).unwrap();
+            assert!(object.metadata().is_errored(), "precondition: object must be errored");
+        });
+
+        index.update(&mut app, |index, ctx| {
+            index.handle_action(&DriveIndexAction::RetryAllFailed, ctx);
+        });
+
+        // no-op SyncQueue never fires decrement_in_flight_request_count
+        CloudModel::handle(&app).update(&mut app, |cloud_model, _ctx| {
+            let object = cloud_model.get_mut_by_uid(&cloud_object_type_and_id.uid()).unwrap();
+            assert!(
+                !object.metadata().has_pending_content_changes(),
+                "object must not be InFlight after retry_all_failed with stripped transport"
+            );
+        });
+    })
+}
+
 #[test]
 fn test_warp_drive_navigation_states() {
     use crate::drive::index::DriveIndexAction;
