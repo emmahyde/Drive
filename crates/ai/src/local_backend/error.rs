@@ -1,5 +1,9 @@
 use thiserror::Error;
 
+// reqwest is a compile-time prod dep: Network(reqwest::Error) names the type
+// directly, so the crate must be linked even though no adapter holds a Client.
+// Moving to a boxed or string error would require a breaking API change deferred
+// to Wave 2.3 (ADR-0003).
 #[derive(Debug, Error)]
 pub enum ProviderError {
     #[error("HTTP error {status}: {body}")]

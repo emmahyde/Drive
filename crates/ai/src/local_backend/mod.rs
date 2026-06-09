@@ -511,4 +511,15 @@ mod tests {
         assert_eq!(msgs.len(), 1);
         assert_eq!(msgs[0].content, "non-empty");
     }
+
+    // Wave 2.3: replace with an integration test against the real task store that
+    // verifies AppendToMessageContent with mask path "message.agent_output.text"
+    // actually appends text rather than replacing the whole message.
+    // The path is derived from proto field naming conventions (see
+    // app/src/ai/agent/conversation.rs:2852) but is not validated here.
+    #[test]
+    #[ignore = "Wave 2.3: proto FieldMask path validation against real task store (ADR-0003)"]
+    fn field_mask_path_message_agent_output_text_is_validated_by_task_store() {
+        panic!("replace with integration test in Wave 2.3");
+    }
 }
