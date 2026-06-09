@@ -15,7 +15,7 @@ use ai::local_backend::{
 
 use super::convert_to::convert_input;
 
-type PeerLookup = Arc<
+pub type PeerLookup = Arc<
     dyn Fn(Option<uuid::Uuid>, String) -> Option<ReconnectingPeer> + Send + Sync + 'static,
 >;
 
@@ -253,8 +253,18 @@ fn make_shell_pending_result(
     _command: &str,
 ) -> warp_multi_agent_api::Message {
     use warp_multi_agent_api::{
-        Message,
+        CallMcpToolResult, Message,
+        call_mcp_tool_result::{self, success},
         message::{self, ToolCallResult},
+    };
+
+    // Shell execution is deferred to Wave 2.4; return explicit text so the model can reason about it rather than seeing null.
+    let deferred = success::Result {
+        result: Some(call_mcp_tool_result::success::result::Result::Text(
+            call_mcp_tool_result::success::result::Text {
+                text: "shell command pending; Wave 2.4 integration required".into(),
+            },
+        )),
     };
 
     Message {
@@ -262,7 +272,17 @@ fn make_shell_pending_result(
         task_id: task_id.into(),
         message: Some(message::Message::ToolCallResult(ToolCallResult {
             tool_call_id: tool_call_id.into(),
-            result: None,
+            result: Some(
+                warp_multi_agent_api::message::tool_call_result::Result::CallMcpTool(
+                    CallMcpToolResult {
+                        result: Some(call_mcp_tool_result::Result::Success(
+                            call_mcp_tool_result::Success {
+                                results: vec![deferred],
+                            },
+                        )),
+                    },
+                ),
+            ),
             ..Default::default()
         })),
         ..Default::default()
@@ -274,9 +294,10 @@ fn prost_value_to_json(v: prost_types::Value) -> serde_json::Value {
     match v.kind {
         Some(Kind::NullValue(_)) => serde_json::Value::Null,
         Some(Kind::BoolValue(b)) => serde_json::Value::Bool(b),
-        Some(Kind::NumberValue(n)) => {
-            serde_json::Value::Number(serde_json::Number::from_f64(n).unwrap_or(0.into()))
-        }
+        // Non-finite floats (NaN/Infinity) are not representable in JSON; map to null rather than silently corrupting to 0.
+        Some(Kind::NumberValue(n)) => serde_json::Number::from_f64(n)
+            .map(serde_json::Value::Number)
+            .unwrap_or(serde_json::Value::Null),
         Some(Kind::StringValue(s)) => serde_json::Value::String(s),
         Some(Kind::ListValue(l)) => {
             serde_json::Value::Array(l.values.into_iter().map(prost_value_to_json).collect())

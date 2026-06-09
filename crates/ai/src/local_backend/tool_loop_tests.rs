@@ -317,6 +317,8 @@ async fn multi_turn_fixture_emits_expected_event_sequence() {
 
 #[tokio::test]
 async fn max_turn_termination_emits_internal_error_after_32_dispatches() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     struct AlwaysToolCallBackend;
 
     #[async_trait]
@@ -337,8 +339,42 @@ async fn max_turn_termination_emits_internal_error_after_32_dispatches() {
         }
     }
 
+    struct CountingDispatcher {
+        dispatch_count: Arc<AtomicUsize>,
+    }
+
+    #[async_trait]
+    impl ToolDispatcher for CountingDispatcher {
+        async fn dispatch_mcp(
+            &self,
+            tool_call_id: String,
+            _task_id: String,
+            _call: warp_multi_agent_api::message::tool_call::CallMcpTool,
+        ) -> ToolResult {
+            self.dispatch_count.fetch_add(1, Ordering::SeqCst);
+            ToolResult {
+                tool_call_id: tool_call_id.clone(),
+                result: tool_result_message(&tool_call_id, "ok"),
+            }
+        }
+
+        async fn dispatch_shell(
+            &self,
+            tool_call_id: String,
+            _task_id: String,
+            _call: warp_multi_agent_api::message::tool_call::RunShellCommand,
+        ) -> ToolResult {
+            self.dispatch_count.fetch_add(1, Ordering::SeqCst);
+            ToolResult {
+                tool_call_id: tool_call_id.clone(),
+                result: tool_result_message(&tool_call_id, "ok"),
+            }
+        }
+    }
+
+    let dispatch_count = Arc::new(AtomicUsize::new(0));
     let backend = Arc::new(AlwaysToolCallBackend);
-    let dispatcher = MockDispatcher::ok();
+    let dispatcher = Arc::new(CountingDispatcher { dispatch_count: dispatch_count.clone() });
     let params = RequestParams {
         request: warp_multi_agent_api::Request::default(),
     };
@@ -350,6 +386,15 @@ async fn max_turn_termination_emits_internal_error_after_32_dispatches() {
         .into_iter()
         .filter_map(|r| r.ok())
         .collect();
+
+    let actual_dispatches = dispatch_count.load(Ordering::SeqCst);
+    assert_eq!(
+        actual_dispatches,
+        super::MAX_TOOL_LOOP_TURNS,
+        "loop must dispatch exactly MAX_TOOL_LOOP_TURNS ({}) times before stopping, got {}",
+        super::MAX_TOOL_LOOP_TURNS,
+        actual_dispatches,
+    );
 
     let last = events.last().expect("must emit at least one event");
     match &last.r#type {
@@ -448,6 +493,78 @@ async fn mcp_error_appends_error_result_and_continues() {
         ),
         "MCP error should be non-fatal: loop must finish with Done"
     );
+}
+
+#[tokio::test]
+async fn update_task_actions_use_caller_task_id_not_phantom() {
+    // Regression test: UpdateTaskSummary/UpdateTaskDescription must carry the task ID
+    // from the incoming request, not a freshly-generated UUID that the persistence
+    // layer has never seen.
+    let caller_task_id = "caller-task-99";
+
+    let request = warp_multi_agent_api::Request {
+        task_context: Some(warp_multi_agent_api::request::TaskContext {
+            tasks: vec![warp_multi_agent_api::Task {
+                id: caller_task_id.into(),
+                messages: vec![Message {
+                    id: "msg-1".into(),
+                    message: Some(message::Message::UserQuery(message::UserQuery {
+                        query: "test".into(),
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
+        }),
+        ..Default::default()
+    };
+
+    let backend = ScriptedBackend::new(vec![vec![
+        content_chunk_event(caller_task_id, "answer"),
+        finished_done(),
+    ]]);
+    let dispatcher = MockDispatcher::ok();
+    let params = RequestParams { request };
+
+    let stream = run_tool_loop(backend, dispatcher, params, no_cancel()).await;
+    let events: Vec<_> = stream
+        .collect::<Vec<_>>()
+        .await
+        .into_iter()
+        .filter_map(|r| r.ok())
+        .collect();
+
+    let summary_task_ids: Vec<String> = events.iter().filter_map(|ev| {
+        if let Some(response_event::Type::ClientActions(ref ca)) = ev.r#type {
+            ca.actions.iter().find_map(|a| {
+                if let Some(client_action::Action::UpdateTaskSummary(ref u)) = a.action {
+                    Some(u.task_id.clone())
+                } else {
+                    None
+                }
+            })
+        } else {
+            None
+        }
+    }).collect();
+
+    let description_task_ids: Vec<String> = events.iter().filter_map(|ev| {
+        if let Some(response_event::Type::ClientActions(ref ca)) = ev.r#type {
+            ca.actions.iter().find_map(|a| {
+                if let Some(client_action::Action::UpdateTaskDescription(ref u)) = a.action {
+                    Some(u.task_id.clone())
+                } else {
+                    None
+                }
+            })
+        } else {
+            None
+        }
+    }).collect();
+
+    assert_eq!(summary_task_ids, vec![caller_task_id], "UpdateTaskSummary must use caller task ID");
+    assert_eq!(description_task_ids, vec![caller_task_id], "UpdateTaskDescription must use caller task ID");
 }
 
 #[test]

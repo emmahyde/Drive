@@ -2,14 +2,7 @@
 #[path = "tool_loop_tests.rs"]
 mod tool_loop_tests;
 
-/// Wave 2.3 — Client-side tool-call loop (SPEC §5.2).
-///
-/// Loop ownership rationale: the existing controller
-/// (`app/src/ai/blocklist/controller/response_stream.rs:85-98`) treats each
-/// `generate_multi_agent_output` call as a single async future and cannot
-/// re-enter it for a follow-up turn. Running the loop inside
-/// `generate_multi_agent_output_local` requires no controller changes and keeps
-/// the logic colocated with the provider adapter code.
+// Loop runs inside `generate_multi_agent_output_local` — controller cannot re-enter the future (response_stream.rs:85-98).
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -96,7 +89,15 @@ where
     let (tx, rx) = mpsc::unbounded();
 
     tokio::spawn(async move {
-        let task_id = Uuid::new_v4().to_string();
+        // task_id must come from the caller; synthesizing one here would target a phantom ID the persistence layer has never seen.
+        let task_id = params
+            .request
+            .task_context
+            .as_ref()
+            .and_then(|c| c.tasks.first())
+            .map(|t| t.id.clone())
+            .filter(|id| !id.is_empty())
+            .unwrap_or_else(|| Uuid::new_v4().to_string());
         let conversation_id = Uuid::new_v4().to_string();
         let request_id = Uuid::new_v4().to_string();
         let run_id = Uuid::new_v4().to_string();
@@ -222,16 +223,6 @@ where
                 break 'turns;
             }
 
-            turn_count += 1;
-            if turn_count >= MAX_TOOL_LOOP_TURNS {
-                fatal_reason = Some(response_event::stream_finished::Reason::InternalError(
-                    response_event::stream_finished::InternalError {
-                        message: format!("tool loop exceeded max turns ({})", MAX_TOOL_LOOP_TURNS),
-                    },
-                ));
-                break 'turns;
-            }
-
             for ptc in pending_tool_calls {
                 let result_msg = match ptc.kind {
                     ToolCallKind::Mcp(call) => {
@@ -248,6 +239,16 @@ where
                     }
                 };
                 tool_results.push(result_msg);
+            }
+
+            turn_count += 1;
+            if turn_count >= MAX_TOOL_LOOP_TURNS {
+                fatal_reason = Some(response_event::stream_finished::Reason::InternalError(
+                    response_event::stream_finished::InternalError {
+                        message: format!("tool loop exceeded max turns ({})", MAX_TOOL_LOOP_TURNS),
+                    },
+                ));
+                break 'turns;
             }
         } // 'turns
 
