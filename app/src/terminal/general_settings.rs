@@ -126,13 +126,6 @@ define_settings_group!(GeneralSettings, settings: [
         sync_to_cloud: SyncToCloud::Never,
         private: true,
     },
-    free_tier_limit_hit_modal_dismissed: FreeTierLimitHitModalDismissed {
-        type: bool,
-        default: false,
-        supported_platforms: SupportedPlatforms::ALL,
-        sync_to_cloud: SyncToCloud::Globally(RespectUserSyncSetting::Yes),
-        private: true,
-    },
     build_plan_migration_modal_dismissed: BuildPlanMigrationModalDismissed {
         type: bool,
         default: false,
@@ -165,12 +158,5 @@ define_settings_group!(GeneralSettings, settings: [
         private: false,
         toml_path: "code.editor.auto_open_code_review_pane_on_first_agent_change",
         description: "Whether to automatically open the code review pane when the agent makes its first change.",
-    },
-    bonus_grants_shown: BonusGrantsShown {
-        type: HashSet<String>,
-        default: HashSet::new(),
-        supported_platforms: SupportedPlatforms::ALL,
-        sync_to_cloud: SyncToCloud::Globally(RespectUserSyncSetting::Yes),
-        private: true,
     },
 ]);

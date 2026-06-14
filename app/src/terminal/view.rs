@@ -25856,7 +25856,6 @@ impl TypedActionView for TerminalView {
             | IndexProjectSpeedbump
             | OpenViewMCPPane
             | OpenAddMCPPane
-            | OpenBillingAndUsagePane
             | OpenAddRulePane
             | OpenRulesPane
             | OpenEditSkillPane { .. }
@@ -26831,8 +26830,6 @@ impl TypedActionView for TerminalView {
                     page: Some(MCPServersSettingsPage::Edit { item_id: None }),
                 });
             }
-            // Billing & usage settings page removed; navigation is a no-op.
-            OpenBillingAndUsagePane => {}
             OpenAddRulePane => {
                 ctx.emit(Event::OpenAddRulePane);
             }

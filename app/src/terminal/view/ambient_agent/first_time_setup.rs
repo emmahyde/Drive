@@ -4,7 +4,6 @@
 //! and need to create an environment.
 
 use markdown_parser::{FormattedText, FormattedTextFragment, FormattedTextLine};
-use warp_core::ui::theme::{AnsiColorIdentifier, Fill};
 use warpui::elements::new_scrollable::SingleAxisConfig;
 use warpui::elements::{
     Align, Border, ChildView, ClippedScrollStateHandle, ConstrainedBox, Container, CornerRadius,
@@ -15,8 +14,7 @@ use warpui::fonts::{Properties, Weight};
 use warpui::{AppContext, Entity, SingletonEntity, TypedActionView, View, ViewContext, ViewHandle};
 
 use crate::ai::ambient_agents::github_auth_url::{AuthSource, GithubAuthRedirectTarget};
-use crate::ai::request_usage_model::AMBIENT_AGENT_TRIAL_CREDIT_THRESHOLD;
-use crate::ai::{cloud_environments, AIRequestUsageModel};
+use crate::ai::cloud_environments;
 use crate::appearance::Appearance;
 use crate::server::cloud_objects::update_manager::UpdateManager;
 use crate::server::ids::ClientId;
@@ -199,76 +197,13 @@ impl FirstTimeCloudAgentSetupView {
         .finish()
     }
 
-    /// Renders the free credits banner - displayed INSIDE the form card at the top.
-    fn render_free_credits_banner(
-        &self,
-        credits: i32,
-        appearance: &Appearance,
-    ) -> Box<dyn Element> {
-        let theme = appearance.theme();
-
-        // Badge with blue border
-        let badge = Container::new(
-            Text::new("Free credits", appearance.ui_font_family(), 12.)
-                .with_style(Properties::default().weight(Weight::Semibold))
-                .with_color(theme.accent().into())
-                .finish(),
-        )
-        .with_horizontal_padding(6.)
-        .with_vertical_padding(4.)
-        .with_corner_radius(CornerRadius::with_all(Radius::Percentage(50.)))
-        .with_border(Border::all(1.).with_border_fill(theme.accent()))
-        .finish();
-
-        // Banner text - dynamic based on credits
-        let credits_text = if credits == 1 {
-            "You have 1 free credit to use on Oz cloud agents.".to_string()
-        } else {
-            format!(
-                "You have {} free credits to use on Oz cloud agents.",
-                credits
-            )
-        };
-        let text = Text::new(credits_text, appearance.ui_font_family(), 12.)
-            .with_color(blended_colors::text_sub(theme, theme.surface_1()))
-            .finish();
-
-        // Blue-tinted background: rgba(55,128,233,0.1)
-        let blue_overlay = Fill::Solid(
-            AnsiColorIdentifier::Blue
-                .to_ansi_color(&theme.terminal_colors().normal)
-                .into(),
-        )
-        .with_opacity(5);
-
-        Container::new(
-            Flex::row()
-                .with_cross_axis_alignment(CrossAxisAlignment::Center)
-                .with_spacing(4.)
-                .with_child(badge)
-                .with_child(text)
-                .finish(),
-        )
-        .with_horizontal_padding(FORM_PADDING)
-        .with_vertical_padding(12.)
-        .with_corner_radius(CornerRadius::with_top(Radius::Pixels(8.)))
-        .with_background(blue_overlay)
-        .finish()
-    }
-
     /// Renders the form card container with subtle background.
-    fn render_form_card(&self, credits: Option<i32>, appearance: &Appearance) -> Box<dyn Element> {
+    fn render_form_card(&self, appearance: &Appearance) -> Box<dyn Element> {
         let card_bg = blended_colors::fg_overlay_1(appearance.theme()).into();
 
         let mut card_content =
             Flex::column().with_cross_axis_alignment(CrossAxisAlignment::Stretch);
 
-        // Free credits banner at the top of the card - only show if credits are present
-        if let Some(credits) = credits {
-            card_content.add_child(self.render_free_credits_banner(credits, appearance));
-        }
-
-        // Embedded form with padding
         card_content.add_child(
             Container::new(ChildView::new(&self.environment_form).finish())
                 .with_horizontal_padding(FORM_PADDING)
@@ -314,28 +249,13 @@ impl View for FirstTimeCloudAgentSetupView {
     fn render(&self, app: &AppContext) -> Box<dyn Element> {
         let appearance = Appearance::as_ref(app);
 
-        // Retrieve ambient credits and apply threshold filter
-        // Only show banner if user has ambient credits >= threshold
-        let credits_to_display = AIRequestUsageModel::as_ref(app)
-            .ambient_only_credits_remaining()
-            .filter(|&credits| credits >= AMBIENT_AGENT_TRIAL_CREDIT_THRESHOLD);
-
-        // Build main content column:
-        // 1. Header (title + description) - OUTSIDE the card
-        // 2. Subheading - OUTSIDE the card
-        // 3. Form card (contains free credits banner + form fields)
         let mut content = Flex::column()
             .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_spacing(SECTION_SPACING);
 
-        // Header section (outside card)
         content.add_child(self.render_header(appearance));
-
-        // Subheading (outside card)
         content.add_child(self.render_subheading(appearance));
-
-        // Form card (contains banner + form)
-        content.add_child(self.render_form_card(credits_to_display, appearance));
+        content.add_child(self.render_form_card(appearance));
 
         // Constrain width and center the content
         let centered_content = Align::new(

@@ -10,7 +10,6 @@ use pathfinder_color::ColorU;
 use pathfinder_geometry::vector::vec2f;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use warp_core::features::FeatureFlag;
 use warp_core::ui::theme::color::internal_colors;
 use warpui::clipboard::ClipboardContent;
 use warpui::elements::{
@@ -41,7 +40,6 @@ use super::transfer_ownership_confirmation_modal::{
     TransferOwnershipConfirmationEvent, TransferOwnershipConfirmationModal,
 };
 use super::SettingsSection;
-use crate::ai::AIRequestUsageModel;
 use crate::appearance::Appearance;
 use crate::auth::auth_manager::{AuthManager, LoginGatedFeature};
 use crate::auth::auth_state::AuthState;
@@ -177,9 +175,6 @@ pub enum TeamsPageAction {
     GenerateUpgradeLink {
         team_uid: ServerId,
     },
-    GenerateStripeBillingPortalLink {
-        team_uid: ServerId,
-    },
     OpenAdminPanel {
         team_uid: ServerId,
     },
@@ -226,7 +221,6 @@ impl TeamsPageAction {
                 | DeleteDomainRestriction { .. }
                 | SendEmailInvites { .. }
                 | GenerateUpgradeLink { .. }
-                | GenerateStripeBillingPortalLink { .. }
                 | OpenAdminPanel { .. }
                 | ContactSupport
                 | ContactSales
@@ -250,7 +244,6 @@ impl From<&TeamsPageAction> for LoginGatedFeature {
             DeleteDomainRestriction { .. } => "Delete Domain Restriction",
             SendEmailInvites { .. } => "Send Email Invites",
             GenerateUpgradeLink { .. } => "Generate Upgrade Link",
-            GenerateStripeBillingPortalLink { .. } => "Generate Stripe Billing Portal Link",
             OpenAdminPanel { .. } => "Open Admin Panel",
             ContactSupport => "Contact Support",
             ContactSales => "Contact Sales",
@@ -302,8 +295,6 @@ struct TeamsWidgetMouseHandles {
     reset_invite_links_button: MouseStateHandle,
     invite_by_link_toggle_state: SwitchStateHandle,
     upgrade_link: MouseStateHandle,
-    stripe_billing_portal_link: MouseStateHandle,
-    manage_plan_link: MouseStateHandle,
     enterprise_contact_us_link: MouseStateHandle,
     discoverable_team_toggle_state: SwitchStateHandle,
     checkbox_mouse_state: MouseStateHandle,
@@ -464,7 +455,6 @@ pub struct TeamsPageView {
     // Note that rather than storing just the current workspace, we're storing the entire
     // ModelHandle<UserWorkspaces>. That's because eventually we'll be handling more than one workspace.
     user_workspaces: ModelHandle<UserWorkspaces>,
-    ai_request_usage_model: ModelHandle<AIRequestUsageModel>,
     pricing_info_model: ModelHandle<PricingInfoModel>,
     cloud_model: ModelHandle<CloudModel>,
     invite_view: TeamsInviteOption,
@@ -511,18 +501,7 @@ impl TypedActionView for TeamsPageView {
             TeamsPageAction::LeaveTeam => self.leave_team(ctx),
             TeamsPageAction::CreateTeam => self.create_team(ctx),
             TeamsPageAction::RemoveUserFromTeam { user_uid, team_uid } => {
-                if FeatureFlag::BillingAndUsagePageV2.is_enabled() {
-                    self.show_team_action_confirmation(
-                        CloudActionConfirmationDialogVariant::RemoveTeamMemberReloadCredits,
-                        TeamActionConfirmationTarget::RemoveUser {
-                            user_uid: *user_uid,
-                            team_uid: *team_uid,
-                        },
-                        ctx,
-                    );
-                } else {
-                    self.remove_user_from_team(*user_uid, *team_uid, ctx);
-                }
+                self.remove_user_from_team(*user_uid, *team_uid, ctx);
             }
             TeamsPageAction::ChangeInviteViewOption(view_option) => {
                 self.change_invite_view_option(view_option, ctx);
@@ -533,13 +512,8 @@ impl TypedActionView for TeamsPageView {
             }
             TeamsPageAction::OpenWarpDrive => ctx.emit(TeamsPageViewEvent::OpenWarpDrive),
             TeamsPageAction::ShowLeaveTeamConfirmationDialog => {
-                let variant = if self.should_show_reload_credits_confirmation(ctx) {
-                    CloudActionConfirmationDialogVariant::LeaveTeamReloadCredits
-                } else {
-                    CloudActionConfirmationDialogVariant::LeaveTeam
-                };
                 self.show_team_action_confirmation(
-                    variant,
+                    CloudActionConfirmationDialogVariant::LeaveTeam,
                     TeamActionConfirmationTarget::Leave,
                     ctx,
                 );
@@ -579,9 +553,6 @@ impl TypedActionView for TeamsPageView {
             } => self.delete_domain_restriction(*team_uid, *domain_uid, ctx),
             TeamsPageAction::GenerateUpgradeLink { team_uid } => {
                 self.generate_upgrade_link(*team_uid, ctx)
-            }
-            TeamsPageAction::GenerateStripeBillingPortalLink { team_uid } => {
-                self.generate_stripe_billing_portal_link(*team_uid, ctx)
             }
             TeamsPageAction::OpenAdminPanel { team_uid } => {
                 AdminActions::open_admin_panel(*team_uid, ctx);
@@ -849,7 +820,6 @@ impl TeamsPageView {
                 num_chips: 0,
             },
             user_workspaces,
-            ai_request_usage_model: AIRequestUsageModel::handle(ctx),
             pricing_info_model,
             cloud_model,
             invite_view: TeamsInviteOption::default(),
@@ -924,11 +894,6 @@ impl TeamsPageView {
             UserWorkspacesEvent::TeamsChanged => {
                 self.update_team_members_state(ctx);
                 self.update_approved_domains_state(ctx);
-
-                AIRequestUsageModel::handle(ctx).update(ctx, |usage_model, ctx| {
-                    usage_model.refresh_request_usage_async(ctx);
-                });
-
                 ctx.emit(TeamsPageViewEvent::TeamsChanged);
             }
             UserWorkspacesEvent::ToggleInviteLinksSuccess => {
@@ -973,14 +938,6 @@ impl TeamsPageView {
             }
             UserWorkspacesEvent::GenerateUpgradeLinkRejected(err) => self.show_error(
                 "Failed to generate upgrade link. Please contact us at feedback@warp.dev",
-                Some(err),
-                ctx,
-            ),
-            UserWorkspacesEvent::GenerateStripeBillingPortalLink(billing_session_link) => {
-                ctx.open_url(billing_session_link);
-            }
-            UserWorkspacesEvent::GenerateStripeBillingPortalLinkRejected(err) => self.show_error(
-                "Failed to generate billing link. Please contact us at feedback@warp.dev",
                 Some(err),
                 ctx,
             ),
@@ -1055,15 +1012,6 @@ impl TeamsPageView {
                 // Build plan migration modal is handled by OneTimeModalModel
             }
         }
-    }
-
-    fn should_show_reload_credits_confirmation(&self, ctx: &AppContext) -> bool {
-        FeatureFlag::BillingAndUsagePageV2.is_enabled()
-            && self
-                .ai_request_usage_model
-                .as_ref(ctx)
-                .total_user_interactive_bonus_credits_remaining()
-                > 0
     }
 
     fn show_team_action_confirmation(
@@ -1645,17 +1593,6 @@ impl TeamsPageView {
             });
     }
 
-    fn generate_stripe_billing_portal_link(
-        &mut self,
-        team_uid: ServerId,
-        ctx: &mut ViewContext<Self>,
-    ) {
-        self.user_workspaces
-            .update(ctx, move |user_workspaces, ctx| {
-                user_workspaces.generate_stripe_billing_portal_link(team_uid, ctx);
-            });
-    }
-
     fn handle_editor_event(&mut self, event: &EditorEvent, ctx: &mut ViewContext<Self>) {
         match event {
             EditorEvent::Edited(_) => ctx.notify(),
@@ -2076,10 +2013,9 @@ impl TeamsWidget {
                 "Upgrade",
                 TeamsPageAction::GenerateUpgradeLink { team_uid: team.uid },
             )),
-            GrowTeamWarningCta::UpdateBilling => Some((
-                "Update billing",
-                TeamsPageAction::GenerateStripeBillingPortalLink { team_uid: team.uid },
-            )),
+            GrowTeamWarningCta::UpdateBilling => {
+                Some(("Contact support", TeamsPageAction::ContactSupport))
+            }
             GrowTeamWarningCta::ContactSupport => {
                 Some(("Contact support", TeamsPageAction::ContactSupport))
             }
@@ -2207,7 +2143,6 @@ impl TeamsWidget {
         &self,
         team_metadata: &Team,
         cloud_model: &CloudModel,
-        ai_request_usage_model: &AIRequestUsageModel,
         view: &TeamsPageView,
         appearance: &Appearance,
         app: &AppContext,
@@ -2215,10 +2150,8 @@ impl TeamsWidget {
         let current_user_email = view.auth_state.user_email().unwrap_or_default();
         let has_admin_permissions = team_metadata.has_admin_permissions(&current_user_email);
         let is_owner = team_metadata.has_owner_permissions(&current_user_email);
-        let remaining_workspace_credits =
-            ai_request_usage_model.total_current_workspace_bonus_credits_remaining(app);
         let delete_disabled_reason = team_metadata
-            .get_delete_disabled_reason(&current_user_email, remaining_workspace_credits);
+            .get_delete_disabled_reason(&current_user_email, 0);
 
         let mut main_content = Flex::column();
         let chip_editor_style = UiComponentStyles::default()
@@ -2448,37 +2381,6 @@ impl TeamsWidget {
             .finish()
     }
 
-    fn render_manage_billing_button(
-        &self,
-        team_uid: ServerId,
-        appearance: &Appearance,
-    ) -> Box<dyn Element> {
-        appearance
-            .ui_builder()
-            .button(
-                ButtonVariant::Link,
-                self.mouse_state_handles.stripe_billing_portal_link.clone(),
-            )
-            .with_text_and_icon_label(
-                TextAndIcon::new(
-                    TextAndIconAlignment::IconFirst,
-                    "Manage billing",
-                    Icon::CoinsStacked.to_warpui_icon(appearance.theme().accent()),
-                    MainAxisSize::Min,
-                    MainAxisAlignment::Center,
-                    vec2f(14., 14.),
-                )
-                .with_inner_padding(4.),
-            )
-            .build()
-            .on_click(move |ctx, _, _| {
-                ctx.dispatch_typed_action(TeamsPageAction::GenerateStripeBillingPortalLink {
-                    team_uid,
-                });
-            })
-            .finish()
-    }
-
     fn render_admin_panel_button(
         &self,
         team_uid: ServerId,
@@ -2545,12 +2447,6 @@ impl TeamsWidget {
                     ))
                     .with_margin_left(12.)
                     .finish(),
-                );
-            } else if team.has_billing_history {
-                billing_links.add_child(
-                    Container::new(self.render_manage_billing_button(team_uid, appearance))
-                        .with_margin_left(12.)
-                        .finish(),
                 );
             }
         }
@@ -3382,24 +3278,6 @@ impl TeamsWidget {
         );
 
         let mut children = vec![description];
-
-        if delete_disabled_reason == TeamDeleteDisabledReason::ActivePaidSubscription {
-            let link = appearance
-                .ui_builder()
-                .link(
-                    "Manage plan".into(),
-                    None,
-                    Some(Box::new(move |ctx| {
-                        ctx.dispatch_typed_action(
-                            TeamsPageAction::GenerateStripeBillingPortalLink { team_uid },
-                        );
-                    })),
-                    self.mouse_state_handles.manage_plan_link.clone(),
-                )
-                .build()
-                .finish();
-            children.push(link);
-        }
 
         Flex::column().with_children(children).finish()
     }
@@ -4370,13 +4248,11 @@ impl SettingsWidget for TeamsWidget {
         let content = if NetworkStatus::as_ref(app).is_online() {
             let teams = view.user_workspaces.as_ref(app);
             let cloud_model = view.cloud_model.as_ref(app);
-            let ai_request_usage_model = view.ai_request_usage_model.as_ref(app);
 
             match teams.current_team() {
                 Some(team) => self.render_team_management_page(
                     team,
                     cloud_model,
-                    ai_request_usage_model,
                     view,
                     appearance,
                     app,
