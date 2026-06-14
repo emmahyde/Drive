@@ -143,66 +143,23 @@ impl EnableAutoReloadModalBody {
             .map(|opts| opts.to_vec())
             .unwrap_or_default();
 
-        let base_rate = self
-            .addon_credits_options
-            .first()
-            .map_or(0., |option| option.rate());
         let items = self
             .addon_credits_options
             .iter()
             .enumerate()
             .map(|(index, option)| {
+                // Discount badge removed with the billing UI; all denominations
+                // now render as a plain "$X / N credits" item.
                 let primary_text = format!(
                     "${:.0} / {} credits",
                     option.price_usd_cents as f32 / 100.,
                     option.credits
                 );
-                let discount_percent = if base_rate > 0.0 {
-                    let actual_rate = option.rate();
-                    ((base_rate - actual_rate) / base_rate * 100.0).round() as u32
-                } else {
-                    0
-                };
-                if discount_percent > 0 {
-                    MenuItemFields::new_with_custom_label(
-                        Arc::new(enclose!((primary_text) move |is_selected, is_hovered, appearance, _| {
-                            let text_color = appearance.theme().main_text_color(
-                                if is_selected || is_hovered {
-                                    appearance.theme().accent()
-                                } else {
-                                    appearance.theme().surface_1()
-                                }
-                            );
-                            let main_text = Text::new_inline(
-                                primary_text.clone(),
-                                appearance.ui_font_family(),
-                                appearance.ui_font_size(),
-                            )
-                            .with_color(text_color.into())
-                            .finish();
-
-                            let _ = discount_percent;
-
-                            Flex::row()
-                                .with_cross_axis_alignment(CrossAxisAlignment::Center)
-                                .with_main_axis_alignment(MainAxisAlignment::SpaceBetween)
-                                .with_main_axis_size(MainAxisSize::Max)
-                                .with_child(main_text)
-                                .finish()
-                        })),
-                        Some(primary_text),
-                    )
+                MenuItemFields::new(primary_text)
                     .with_on_select_action(DropdownAction::select_action_and_close(
                         Action::SelectDenomination(index),
                     ))
                     .into_item()
-                } else {
-                    MenuItemFields::new(primary_text.clone())
-                        .with_on_select_action(DropdownAction::select_action_and_close(
-                            Action::SelectDenomination(index),
-                        ))
-                        .into_item()
-                }
             })
             .collect_vec();
         self.denomination_dropdown.update(ctx, |dropdown, ctx| {
