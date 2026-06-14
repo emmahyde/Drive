@@ -1,7 +1,6 @@
 pub mod ai;
 pub mod auth;
 mod base_client;
-pub mod block;
 pub mod harness_support;
 pub mod integrations;
 pub mod object;
@@ -21,7 +20,6 @@ use auth::AuthClient;
 use base64::prelude::BASE64_URL_SAFE;
 use base64::Engine;
 use base_client::{AMBIENT_WORKLOAD_TOKEN_HEADER, CLOUD_AGENT_ID_HEADER};
-use block::BlockClient;
 use channel_versions::ChannelVersions;
 use chrono::{DateTime, FixedOffset};
 use futures::StreamExt;
@@ -1539,10 +1537,6 @@ impl ServerApiProvider {
     }
 
     pub fn get_referrals_client(&self) -> Arc<dyn ReferralsClient> {
-        self.server_api.clone()
-    }
-
-    pub fn get_block_client(&self) -> Arc<dyn BlockClient> {
         self.server_api.clone()
     }
 

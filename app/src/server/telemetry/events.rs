@@ -77,7 +77,6 @@ use crate::terminal::view::{
     NotificationsDiscoveryBannerAction, NotificationsErrorBannerAction, NotificationsTrigger,
     PromptPart,
 };
-use crate::terminal::ShareBlockType;
 use crate::tips::WelcomeTipFeature;
 #[cfg(feature = "local_fs")]
 use crate::util::file::external_editor::settings::EditorLayout;
@@ -1255,6 +1254,15 @@ pub enum RemoteCodebaseIndexStatusTelemetrySource {
 pub enum RemoteCodebaseAutoIndexTrigger {
     NavigatedToGitRepo,
     CodebaseContextEnablementChanged,
+}
+
+/// Formerly re-exported from the now-removed block-sharing modal. Retained here
+/// only because dead block-sharing telemetry variants still reference it; both
+/// the variants and this type are slated for removal in the telemetry refactor.
+#[derive(PartialEq, Copy, Clone, Debug, Serialize)]
+pub enum ShareBlockType {
+    HtmlEmbed,
+    Permalink,
 }
 
 #[derive(Clone, EnumDiscriminants)]

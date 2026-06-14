@@ -129,6 +129,7 @@ pub mod settings_view;
 pub mod tab_configs;
 pub mod terminal;
 pub mod themes;
+use ::ai::index::full_source_code_embedding::local_store::LocalEmbeddingStore;
 use ::ai::index::full_source_code_embedding::manager::{
     CodebaseIndexManager, CodebaseIndexManagerConfig,
 };
@@ -1958,7 +1959,10 @@ pub(crate) fn initialize_app(
             codebase_limits.max_indices_allowed,
             codebase_limits.max_files_per_repo,
             codebase_limits.embedding_generation_batch_size,
-            server_api_provider.as_ref(ctx).get(),
+            // SPEC §5.9 / 2.4: local embedding store replaces the cloud StoreClient
+            // (was `server_api_provider.as_ref(ctx).get()`). Ollama-probing no-op in
+            // Phase A; `nomic-embed-text` retrieval lands in Phase B.
+            Arc::new(LocalEmbeddingStore::new()),
             launch_mode.supports_indexing(),
         );
         if matches!(launch_mode, LaunchMode::RemoteServerDaemon { .. }) {

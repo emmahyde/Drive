@@ -48,6 +48,28 @@ Order matters: each task removes the callers that make the next deletion compile
 - **`auth_client` (U4).** `get_auth_client` returns a separate field, not `server_api`. Confirm it's the local-user stub (§5.7) and decide whether it outlives `ServerApiProvider` as its own singleton.
 - **`telemetry` call-site refactor (separate task #3).** `server::telemetry` removal (dead `send_telemetry_*` macros at `voice.rs`, `download_method.rs`, `system/info.rs`, `diff_application.rs`) is orthogonal to this plan and can proceed in parallel — it shares no types with `server_api`.
 
+## U1 findings (audit complete, 2026-06-14)
+
+The three non-trait runtime `get()→Arc<ServerApi>` consumers, with dispositions:
+
+| Consumer | What it calls on the handle | Nature | Disposition |
+|----------|----------------------------|--------|-------------|
+| **ChangelogModel** (`changelog_model.rs:55`) | `autoupdate::get_current_changelog(server_api)` → phone-home to Warp's changelog endpoint (`autoupdate/changelog.rs:14`, still does a real fetch) | Cloud-only; autoupdate already stripped Wave 1 | **REMOVE** — drop the `server_api` handle and the changelog-fetch path (model can keep an empty/static changelog). Low risk. |
+| **AIRequestUsageModel** (`ai/request_usage_model.rs`) | `ai_client.get_request_limit_info()` (cloud billing/usage), `provide_negative_feedback_response_for_ai_conversation()`; gated on `is_logged_in()` | Cloud-only **now**, but the Wave 4 metering seam | **RE-HOME in Wave 4** (ADR-0014 token-budgets). For 2.4: the cloud calls are already inert under local-user (`is_logged_in()` false). Stub/remove the `AIClient` calls but **keep the model** as the budget landing point. |
+| **CodebaseIndexManager** (`crates/ai/.../manager.rs:286`) | Stores `Arc<dyn StoreClient>`, **not** `ServerApi` directly. Runtime impl is `impl StoreClient for ServerApi` (`server_api/ai.rs:3052`) = cloud embedding store | Cloud-backed, but **already behind a clean trait seam** | **DECISION NEEDED** (see below). Cleanest of the three — swap the `StoreClient` impl, no call-site surgery. |
+
+**The one product decision (CodebaseIndexManager / `StoreClient`):** the codebase AI index currently stores/queries embeddings via the cloud (`StoreClient for ServerApi`). Options for 2.4:
+- **(a) Local embeddings** — write a local `StoreClient` impl (compute + persist embeddings on-device). Real feature work; fits Wave 5 parity, not 2.4.
+- **(b) Disable + stub (recommended for 2.4)** — ship with `indexing_enabled = false` and a no-op/`MockStoreClient`-style `StoreClient`, unhooking `ServerApi` cleanly. Unblocks U4 immediately; local embeddings become a tracked Wave 5 item.
+- **(c) Drop the feature** — remove CodebaseIndexManager entirely.
+
+U4 can proceed once this is chosen. The trait seam means whichever option, `ServerApi`'s `StoreClient` impl (`server_api/ai.rs:3052`) is deleted with the rest of the god-object.
+
+**DECISION (2026-06-14): local embeddings via Ollama, phased.** The server-side `StoreClient` is an entire cloud service — every method is a `send_graphql_request` (embedding generation, Merkle-tree sync/cache, retrieval, rerank). There is **no local vector infrastructure** in the repo today. A full local replacement (Ollama embed client + local vector persistence + cosine retrieval + Merkle cache) is a from-scratch build that dwarfs 2.4, so it is split:
+
+- **Phase A (in 2.4, unblocks U4):** introduce `LocalEmbeddingStore` (new `full_source_code_embedding/local_store.rs`) implementing `StoreClient`. It probes Ollama at `127.0.0.1:11434`; per the product rule *"Ollama running → `nomic-embed-text`; otherwise do not embed,"* Phase A's methods are no-ops (the "do not embed" branch) with the Ollama capability detected and logged. Repoint every `StoreClient` construction site (runtime `lib.rs:1961`, the `CodebaseIndexManager::new_for_test` callers) to `LocalEmbeddingStore`; `impl StoreClient for ServerApi` becomes dead code, removed in U4. Build stays green.
+- **Phase B (new final project phase, after Wave 5):** fill the Ollama-present path — `nomic-embed-text` (768-dim) embedding generation, local vector persistence, cosine `get_relevant_fragments`/`rerank_fragments`, local Merkle dedup. Built on the Phase A seam; does not block the network gut.
+
 ## What is explicitly NOT in scope
 
 - `cloud_objects/update_manager`, `CloudModel`, the three `cloud_object_*` crates — **kept** (ADR-0006 local CRUD).

@@ -221,7 +221,10 @@ pub(crate) fn initialize_app(app: &mut App) {
         crate::workspace::bonus_grant_notification_model::BonusGrantNotificationModel::new,
     );
     app.add_singleton_model(|ctx| {
-        CodebaseIndexManager::new_for_test(ServerApiProvider::as_ref(ctx).get(), ctx)
+        CodebaseIndexManager::new_for_test(
+            ::std::sync::Arc::new(::ai::index::full_source_code_embedding::store_client::MockStoreClient),
+            ctx,
+        )
     });
     app.add_singleton_model(|ctx| PersistedWorkspace::new(vec![], HashMap::new(), None, ctx));
     app.add_singleton_model(|_| ProjectContextModel::default());

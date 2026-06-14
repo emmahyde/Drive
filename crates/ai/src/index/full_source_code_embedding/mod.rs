@@ -2,6 +2,7 @@ mod changed_files;
 mod chunker;
 mod codebase_index;
 mod fragment_metadata;
+pub mod local_store;
 pub mod manager;
 mod merkle_tree;
 mod priority_queue;

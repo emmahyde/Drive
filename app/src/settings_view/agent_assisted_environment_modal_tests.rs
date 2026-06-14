@@ -20,7 +20,10 @@ fn init_modal_test_models(app: &mut App) {
     // The modal queries CodebaseIndexManager for locally indexed repos.
     // Register a test instance so `available_indexed_repos(...)` doesn't panic.
     app.add_singleton_model(|ctx| {
-        CodebaseIndexManager::new_for_test(ServerApiProvider::as_ref(ctx).get(), ctx)
+        CodebaseIndexManager::new_for_test(
+            ::std::sync::Arc::new(::ai::index::full_source_code_embedding::store_client::MockStoreClient),
+            ctx,
+        )
     });
 }
 
