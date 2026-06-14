@@ -26831,9 +26831,8 @@ impl TypedActionView for TerminalView {
                     page: Some(MCPServersSettingsPage::Edit { item_id: None }),
                 });
             }
-            OpenBillingAndUsagePane => {
-                ctx.emit(Event::OpenSettings(SettingsSection::BillingAndUsage));
-            }
+            // Billing & usage settings page removed; navigation is a no-op.
+            OpenBillingAndUsagePane => {}
             OpenAddRulePane => {
                 ctx.emit(Event::OpenAddRulePane);
             }

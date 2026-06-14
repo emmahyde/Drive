@@ -364,15 +364,6 @@ impl UriHost {
                                 ctx,
                             );
                         }
-                        "billing_and_usage" => {
-                            dispatch_action_in_new_or_existing_window(
-                                primary_window_id,
-                                "root_view:open_settings_page_in_existing_window",
-                                "root_view:open_settings_page_in_new_window",
-                                &SettingsSection::BillingAndUsage,
-                                ctx,
-                            );
-                        }
                         "environments" => {
                             // Notify that GitHub auth completed so views can refresh
                             GitHubAuthNotifier::handle(ctx).update(ctx, |notifier, ctx| {

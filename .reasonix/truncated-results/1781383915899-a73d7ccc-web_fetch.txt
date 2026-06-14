@@ -1,0 +1,3280 @@
+Xcode Releases | xcodereleases.com
+https://xcodereleases.com
+
+<!DOCTYPE html>
+
+Xcode Releases | xcodereleases.com
+
+Xcode Releases
+
+More than you ever wanted to know™
+
+All downloads are hosted by Apple. Links on this site take you directly to Apple’s download pages.
+
+This is not an official Apple website. Please consider supporting this project on OpenCollective.
+
+Stay up-to-date via our JSON API, RSS feed, and Mastodon account.
+
+All
+
+Releases
+
+Betas
+
+Version
+Release
+Build
+Released
+Requires
+Swift
+SDKs
+Download¹
+Release Notes¹
+
+Xcode 27.0
+Beta 1
+27A5194q
+8 Jun 2026
+macOS 26.4+
+
+Swift 6.4 (6.4.0.20.104)
+
+macOS 27.0 (26A5353p)
+
+iOS 27.0 (24A5355p)
+
+watchOS 27.0 (24R5289n)
+
+tvOS 27.0 (24J5289o)
+
+visionOS 27.0 (24M5291p)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.6
+RC 1
+17F109
+8 Jun 2026
+macOS 26.2+
+
+Swift 6.3.3 (6.3.3.1.1)
+
+macOS 26.5 (25F70)
+
+iOS 26.5 (23F81a)
+
+watchOS 26.5 (23T570)
+
+tvOS 26.5 (23L470)
+
+visionOS 26.5 (23O469)
+
+Download
+
+Release Notes
+
+Xcode 26.6
+RC 1
+17F109
+8 Jun 2026
+macOS 26.2+
+
+Swift 6.3.3 (6.3.3.1.1)
+
+macOS 26.5 (25F70)
+
+iOS 26.5 (23F81a)
+
+watchOS 26.5 (23T570)
+
+tvOS 26.5 (23L470)
+
+visionOS 26.5 (23O469)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.5
+Release
+17F42
+11 May 2026
+macOS 26.2+
+
+Swift 6.3.2 (6.3.2.1.108)
+
+macOS 26.5 (25F70)
+
+iOS 26.5 (23F73)
+
+watchOS 26.5 (23T570)
+
+tvOS 26.5 (23L470)
+
+visionOS 26.5 (23O469)
+
+Download
+
+Release Notes
+
+Xcode 26.5
+Release
+17F42
+11 May 2026
+macOS 26.2+
+
+Swift 6.3.2 (6.3.2.1.108)
+
+macOS 26.5 (25F70)
+
+iOS 26.5 (23F73)
+
+watchOS 26.5 (23T570)
+
+tvOS 26.5 (23L470)
+
+visionOS 26.5 (23O469)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.5
+RC 1
+17F42
+4 May 2026
+macOS 26.2+
+
+Swift 6.3.2 (6.3.2.1.108)
+
+macOS 26.5 (25F70)
+
+iOS 26.5 (23F73)
+
+watchOS 26.5 (23T570)
+
+tvOS 26.5 (23L470)
+
+visionOS 26.5 (23O469)
+
+Download
+
+Release Notes
+
+Xcode 26.5
+RC 1
+17F42
+4 May 2026
+macOS 26.2+
+
+Swift 6.3.2 (6.3.2.1.108)
+
+macOS 26.5 (25F70)
+
+iOS 26.5 (23F73)
+
+watchOS 26.5 (23T570)
+
+tvOS 26.5 (23L470)
+
+visionOS 26.5 (23O469)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.5
+Beta 3
+17F5032f
+27 Apr 2026
+macOS 26.2+
+
+Swift 6.3.2 (6.3.2.1.108)
+
+macOS 26.5 (25F5066a)
+
+iOS 26.5 (23F5067a)
+
+watchOS 26.5 (23T5566a)
+
+tvOS 26.5 (23L5467a)
+
+visionOS 26.5 (23O5466a)
+
+Download
+
+Release Notes
+
+Xcode 26.5
+Beta 3
+17F5032f
+27 Apr 2026
+macOS 26.2+
+
+Swift 6.3.2 (6.3.2.1.108)
+
+macOS 26.5 (25F5066a)
+
+iOS 26.5 (23F5067a)
+
+watchOS 26.5 (23T5566a)
+
+tvOS 26.5 (23L5467a)
+
+visionOS 26.5 (23O5466a)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.4.1
+Release
+17E202
+16 Apr 2026
+macOS 26.2+
+
+Swift 6.3.1 (6.3.1.1.2)
+
+macOS 26.4.1 (25E251)
+
+iOS 26.4.1 (23E252)
+
+watchOS 26.4 (23T238)
+
+tvOS 26.4 (23L236)
+
+visionOS 26.4 (23O248)
+
+Download
+
+Release Notes
+
+Xcode 26.4.1
+Release
+17E202
+16 Apr 2026
+macOS 26.2+
+
+Swift 6.3.1 (6.3.1.1.2)
+
+macOS 26.4.1 (25E251)
+
+iOS 26.4.1 (23E252)
+
+watchOS 26.4 (23T238)
+
+tvOS 26.4 (23L236)
+
+visionOS 26.4 (23O248)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.5
+Beta 2
+17F5022i
+13 Apr 2026
+macOS 26.2+
+
+Swift 6.3.2 (6.3.2.1.103)
+
+macOS 26.5 (25F5053d)
+
+iOS 26.5 (23F5054d)
+
+watchOS 26.5 (23T5553d)
+
+tvOS 26.5 (23L5455c)
+
+visionOS 26.5 (23O5453d)
+
+Download
+
+Release Notes
+
+Xcode 26.5
+Beta 2
+17F5022i
+13 Apr 2026
+macOS 26.2+
+
+Swift 6.3.2 (6.3.2.1.103)
+
+macOS 26.5 (25F5053d)
+
+iOS 26.5 (23F5054d)
+
+watchOS 26.5 (23T5553d)
+
+tvOS 26.5 (23L5455c)
+
+visionOS 26.5 (23O5453d)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.5
+Beta 1
+17F5012f
+30 Mar 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.123.5)
+
+macOS 26.5 (25F5042g)
+
+iOS 26.5 (23F5043e)
+
+watchOS 26.5 (23T5541e)
+
+tvOS 26.5 (23L5443e)
+
+visionOS 26.5 (23O5441e)
+
+Download
+
+Release Notes
+
+Xcode 26.5
+Beta 1
+17F5012f
+30 Mar 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.123.5)
+
+macOS 26.5 (25F5042g)
+
+iOS 26.5 (23F5043e)
+
+watchOS 26.5 (23T5541e)
+
+tvOS 26.5 (23L5443e)
+
+visionOS 26.5 (23O5441e)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.4
+Release
+17E192
+24 Mar 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.123.5)
+
+macOS 26.4 (25E236)
+
+iOS 26.4 (23E237)
+
+watchOS 26.4 (23T238)
+
+tvOS 26.4 (23L236)
+
+visionOS 26.4 (23O238)
+
+Download
+
+Release Notes
+
+Xcode 26.4
+Release
+17E192
+24 Mar 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.123.5)
+
+macOS 26.4 (25E236)
+
+iOS 26.4 (23E237)
+
+watchOS 26.4 (23T238)
+
+tvOS 26.4 (23L236)
+
+visionOS 26.4 (23O238)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.4
+RC 1
+17E192
+18 Mar 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.123.5)
+
+macOS 26.4 (25E236)
+
+iOS 26.4 (23E237)
+
+watchOS 26.4 (23T238)
+
+tvOS 26.4 (23L236)
+
+visionOS 26.4 (23O238)
+
+Download
+
+Release Notes
+
+Xcode 26.4
+RC 1
+17E192
+18 Mar 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.123.5)
+
+macOS 26.4 (25E236)
+
+iOS 26.4 (23E237)
+
+watchOS 26.4 (23T238)
+
+tvOS 26.4 (23L236)
+
+visionOS 26.4 (23O238)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.4
+Beta 3
+17E5179g
+9 Mar 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.123.5)
+
+macOS 26.4 (25E5231a)
+
+iOS 26.4 (23E5233a)
+
+watchOS 26.4 (23T5235a)
+
+tvOS 26.4 (23L5233a)
+
+visionOS 26.4 (23O5233a)
+
+Download
+
+Release Notes
+
+Xcode 26.4
+Beta 3
+17E5179g
+9 Mar 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.123.5)
+
+macOS 26.4 (25E5231a)
+
+iOS 26.4 (23E5233a)
+
+watchOS 26.4 (23T5235a)
+
+tvOS 26.4 (23L5233a)
+
+visionOS 26.4 (23O5233a)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.3
+Release
+17C529
+26 Feb 2026
+macOS 15.6+
+
+Swift 6.2.4 (6.2.4.1.4)
+
+macOS 26.2 (25C58)
+
+iOS 26.2 (23C57)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode 26.3
+Release
+17C529
+26 Feb 2026
+macOS 15.6+
+
+Swift 6.2.4 (6.2.4.1.4)
+
+macOS 26.2 (25C58)
+
+iOS 26.2 (23C57)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.4
+Beta 2
+17E5170d
+23 Feb 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.121.2)
+
+macOS 26.4 (25E5218c)
+
+iOS 26.4 (23E5218c)
+
+watchOS 26.4 (23T5221c)
+
+tvOS 26.4 (23L5219c)
+
+visionOS 26.4 (23O5220c)
+
+Download
+
+Release Notes
+
+Xcode 26.4
+Beta 2
+17E5170d
+23 Feb 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.121.2)
+
+macOS 26.4 (25E5218c)
+
+iOS 26.4 (23E5218c)
+
+watchOS 26.4 (23T5221c)
+
+tvOS 26.4 (23L5219c)
+
+visionOS 26.4 (23O5220c)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.3
+RC 2
+17C528
+20 Feb 2026
+macOS 15.6+
+
+Swift 6.2.4 (6.2.4.1.4)
+
+macOS 26.2 (25C58)
+
+iOS 26.2 (23C57)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode 26.3
+RC 2
+17C528
+20 Feb 2026
+macOS 15.6+
+
+Swift 6.2.4 (6.2.4.1.4)
+
+macOS 26.2 (25C58)
+
+iOS 26.2 (23C57)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.4
+Beta 1
+17E5159k
+16 Feb 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.119.2)
+
+macOS 26.4 (25E5207k)
+
+iOS 26.4 (23E5207p)
+
+watchOS 26.4 (23T5209m)
+
+tvOS 26.4 (23L5208m)
+
+visionOS 26.4 (23O5209m)
+
+Download
+
+Release Notes
+
+Xcode 26.4
+Beta 1
+17E5159k
+16 Feb 2026
+macOS 26.2+
+
+Swift 6.3 (6.3.0.119.2)
+
+macOS 26.4 (25E5207k)
+
+iOS 26.4 (23E5207p)
+
+watchOS 26.4 (23T5209m)
+
+tvOS 26.4 (23L5208m)
+
+visionOS 26.4 (23O5209m)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.3
+RC 1
+17C519
+3 Feb 2026
+macOS 15.6+
+
+Swift 6.2.4 (6.2.4.1.4)
+
+macOS 26.2 (25C58)
+
+iOS 26.2 (23C57)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode 26.3
+RC 1
+17C519
+3 Feb 2026
+macOS 15.6+
+
+Swift 6.2.4 (6.2.4.1.4)
+
+macOS 26.2 (25C58)
+
+iOS 26.2 (23C57)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.2
+Release
+17C52
+12 Dec 2025
+macOS 15.6+
+
+Swift 6.2.3 (6.2.3.3.21)
+
+macOS 26.2 (25C57)
+
+iOS 26.2 (23C53)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode 26.2
+Release
+17C52
+12 Dec 2025
+macOS 15.6+
+
+Swift 6.2.3 (6.2.3.3.21)
+
+macOS 26.2 (25C57)
+
+iOS 26.2 (23C53)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.2
+RC 1
+17C48
+3 Dec 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.3.3.20)
+
+macOS 26.2 (25C54)
+
+iOS 26.2 (23C50)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode 26.2
+RC 1
+17C48
+3 Dec 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.3.3.20)
+
+macOS 26.2 (25C54)
+
+iOS 26.2 (23C50)
+
+watchOS 26.2 (23S303)
+
+tvOS 26.2 (23K50)
+
+visionOS 26.2 (23N301)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.2
+Beta 2
+17C5038g
+18 Nov 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.3.3.20)
+
+macOS 26.2 (25C5048a)
+
+iOS 26.2 (23C5044a)
+
+watchOS 26.2 (23S5297a)
+
+tvOS 26.2 (23K5046a)
+
+visionOS 26.2 (23N5296a)
+
+Download
+
+Release Notes
+
+Xcode 26.2
+Beta 2
+17C5038g
+18 Nov 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.3.3.20)
+
+macOS 26.2 (25C5048a)
+
+iOS 26.2 (23C5044a)
+
+watchOS 26.2 (23S5297a)
+
+tvOS 26.2 (23K5046a)
+
+visionOS 26.2 (23N5296a)
+
+Download
+
+Release Notes
+
+Xcode 26.1.1
+Release
+17B100
+11 Nov 2025
+macOS 15.6+
+
+Swift 6.2.1 (6.2.1.4.8)
+
+macOS 26.1 (25B74)
+
+iOS 26.1 (23B77)
+
+watchOS 26.1 (23S34)
+
+tvOS 26.1 (23J576)
+
+visionOS 26.1 (23N45)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.1.1
+Release
+17B100
+11 Nov 2025
+macOS 15.6+
+
+Swift 6.2.1 (6.2.1.4.8)
+
+macOS 26.1 (25B74)
+
+iOS 26.1 (23B77)
+
+watchOS 26.1 (23S34)
+
+tvOS 26.1 (23J576)
+
+visionOS 26.1 (23N45)
+
+Download
+
+Release Notes
+
+Xcode 26.2
+Beta 1
+17C5013i
+4 Nov 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.3.3.2)
+
+macOS 26.2 (25C5031g)
+
+iOS 26.2 (23C5027e)
+
+watchOS 26.2 (23S5280d)
+
+tvOS 26.2 (23K5029d)
+
+visionOS 26.2 (23N5279d)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.2
+Beta 1
+17C5013i
+4 Nov 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.3.3.2)
+
+macOS 26.2 (25C5031g)
+
+iOS 26.2 (23C5027e)
+
+watchOS 26.2 (23S5280d)
+
+tvOS 26.2 (23K5029d)
+
+visionOS 26.2 (23N5279d)
+
+Download
+
+Release Notes
+
+Xcode 26.1
+Release
+17B55
+3 Nov 2025
+macOS 15.6+
+
+Swift 6.2.1 (6.2.1.4.8)
+
+macOS 26.1 (25B74)
+
+iOS 26.1 (23B77)
+
+watchOS 26.1 (23S34)
+
+tvOS 26.1 (23J576)
+
+visionOS 26.1 (23N45)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.1
+Release
+17B55
+3 Nov 2025
+macOS 15.6+
+
+Swift 6.2.1 (6.2.1.4.8)
+
+macOS 26.1 (25B74)
+
+iOS 26.1 (23B77)
+
+watchOS 26.1 (23S34)
+
+tvOS 26.1 (23J576)
+
+visionOS 26.1 (23N45)
+
+Download
+
+Release Notes
+
+Xcode 26.1
+RC 1
+17B54
+28 Oct 2025
+macOS 15.6+
+
+Swift 6.2.1 (6.2.1.4.8)
+
+macOS 26.1 (25B74)
+
+iOS 26.1 (23B77)
+
+watchOS 26.1 (23S34)
+
+tvOS 26.1 (23J576)
+
+visionOS 26.1 (23N45)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.1
+RC 1
+17B54
+28 Oct 2025
+macOS 15.6+
+
+Swift 6.2.1 (6.2.1.4.8)
+
+macOS 26.1 (25B74)
+
+iOS 26.1 (23B77)
+
+watchOS 26.1 (23S34)
+
+tvOS 26.1 (23J576)
+
+visionOS 26.1 (23N45)
+
+Download
+
+Release Notes
+
+Xcode 26.1
+Beta 3
+17B5045g
+20 Oct 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.1.4.6)
+
+macOS 26.1 (25B5070a)
+
+iOS 26.1 (23B5072a)
+
+watchOS 26.1 (23S5030a)
+
+tvOS 26.1 (23J5571a)
+
+visionOS 26.1 (23N5041a)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.1
+Beta 3
+17B5045g
+20 Oct 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.1.4.6)
+
+macOS 26.1 (25B5070a)
+
+iOS 26.1 (23B5072a)
+
+watchOS 26.1 (23S5030a)
+
+tvOS 26.1 (23J5571a)
+
+visionOS 26.1 (23N5041a)
+
+Download
+
+Release Notes
+
+Xcode 26.1
+Beta 2
+17B5035f
+6 Oct 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.1.4.2)
+
+macOS 26.1 (25B5057c)
+
+iOS 26.1 (23B5059c)
+
+watchOS 26.1 (23S5017c)
+
+tvOS 26.1 (23J5558c)
+
+visionOS 26.1 (23N5028c)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.1
+Beta 2
+17B5035f
+6 Oct 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.1.4.2)
+
+macOS 26.1 (25B5042i)
+
+iOS 26.1 (23B5044i)
+
+watchOS 26.1 (23S5017c)
+
+tvOS 26.1 (23J5558c)
+
+visionOS 26.1 (23N5028c)
+
+Download
+
+Release Notes
+
+Xcode 26.1
+Beta 1
+17B5025f
+22 Sep 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.1.1.1)
+
+macOS 26.1 (25B5042i)
+
+iOS 26.1 (23B5044i)
+
+watchOS 26.1 (23S5002i)
+
+tvOS 26.1 (23J5543i)
+
+visionOS 26.1 (23N5013i)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.1
+Beta 1
+17B5025f
+22 Sep 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.1.1.1)
+
+macOS 26.1 (25B5042i)
+
+iOS 26.1 (23B5044i)
+
+watchOS 26.1 (23S5002i)
+
+tvOS 26.1 (23J5543i)
+
+visionOS 26.1 (23N5013i)
+
+Download
+
+Release Notes
+
+Xcode 26.0.1
+Release
+17A400
+22 Sep 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A352)
+
+iOS 26.0 (23A339)
+
+watchOS 26.0 (23R351)
+
+tvOS 26.0 (23J352)
+
+visionOS 26.0 (23M336)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.0.1
+Release
+17A400
+22 Sep 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A352)
+
+iOS 26.0 (23A339)
+
+watchOS 26.0 (23R351)
+
+tvOS 26.0 (23J352)
+
+visionOS 26.0 (23M336)
+
+Download
+
+Release Notes
+
+Xcode 26.0
+Release
+17A324
+15 Sep 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A352)
+
+iOS 26.0 (23A339)
+
+watchOS 26.0 (23R351)
+
+tvOS 26.0 (23J352)
+
+visionOS 26.0 (23M336)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.0
+Release
+17A324
+15 Sep 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A352)
+
+iOS 26.0 (23A339)
+
+watchOS 26.0 (23R351)
+
+tvOS 26.0 (23J352)
+
+visionOS 26.0 (23M336)
+
+Download
+
+Release Notes
+
+Xcode 26.0
+RC 1
+17A321
+9 Sep 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A352)
+
+iOS 26.0 (23A337)
+
+watchOS 26.0 (23R351)
+
+tvOS 26.0 (23J351)
+
+visionOS 26.0 (23M335)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.0
+RC 1
+17A321
+9 Sep 2025
+macOS 15.6+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A352)
+
+iOS 26.0 (23A337)
+
+watchOS 26.0 (23R351)
+
+tvOS 26.0 (23J351)
+
+visionOS 26.0 (23M335)
+
+Download
+
+Release Notes
+
+Xcode 26.0
+Beta 7
+17A5305k
+28 Aug 2025
+macOS 15.5+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A5344a)
+
+iOS 26.0 (23A5324a)
+
+watchOS 26.0 (23R5344a)
+
+tvOS 26.0 (23J5344a)
+
+visionOS 26.0 (23M5327a)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.0
+Beta 7
+17A5305k
+28 Aug 2025
+macOS 15.5+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A5344a)
+
+iOS 26.0 (23A5324a)
+
+watchOS 26.0 (23R5344a)
+
+tvOS 26.0 (23J5344a)
+
+visionOS 26.0 (23M5327a)
+
+Download
+
+Release Notes
+
+Xcode 26.0
+Beta 6
+17A5305f
+18 Aug 2025
+macOS 15.5+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A5344a)
+
+iOS 26.0 (23A5324a)
+
+watchOS 26.0 (23R5344a)
+
+tvOS 26.0 (23J5344a)
+
+visionOS 26.0 (23M5327a)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.0
+Beta 6
+17A5305f
+18 Aug 2025
+macOS 15.5+
+
+Swift 6.2 (6.2.0.19.9)
+
+macOS 26.0 (25A5344a)
+
+iOS 26.0 (23A5324a)
+
+watchOS 26.0 (23R5344a)
+
+tvOS 26.0 (23J5344a)
+
+visionOS 26.0 (23M5327a)
+
+Download
+
+Release Notes
+
+Xcode 26.0
+Beta 5
+17A5295f
+5 Aug 2025
+macOS 15.5+
+
+Swift 6.2 (6.2.0.16.4)
+
+macOS 26.0 (25A5327f)
+
+iOS 26.0 (23A5308f)
+
+watchOS 26.0 (23R5328f)
+
+tvOS 26.0 (23J5327f)
+
+visionOS 26.0 (23M5311f)
+
+Download
+
+Release Notes
+
+Xcode (Apple Silicon) 26.0
+Beta 5
+17A5295f
+5 Aug 2025
+macOS 15.5+
+
+Swift 6.2 (6.2.0.16.4)
+
+macOS 26.0 (25A5327f)
+
+iOS 26.0 (23A5308f)
+
+watchOS 26.0 (23R5328f)
+
+tvOS 26.0 (23J5327f)
+
+visionOS 26.0 (23M5311f)
+
+Download
+
+Release Notes
+
+Xcode 26.0
+Beta 4
+17A5285i
+22 Jul 2025
+macOS 15.5+
+
+Swift 6.2 (6.2.0.14.8)
+
+macOS 26.0 (25A5316f)
+
+iOS 26.0 (23A5297f)
+
+watchOS 26.0 (23R5317f)
+
+tvOS 26.0 (23J5316f)
+
+visionOS 26.0 (23M5300f)
+
+Download
+
+Release Notes
+
+Xcode 26.0
+Beta 3
+17A5276g
+8 Jul 2025
+macOS 15.5+
+
+Swift 6.2 (6.2.0.13.10)
+
+macOS 26.0 (25A5306e)
+
+iOS 26.0 (23A5287e)
+
+watchOS 26.0 (23R5307e)
+
+tvOS 26.0 (23J5306e)
+
+visionOS 26.0 (23M5290e)
+
+Download
+
+Release Notes
+
+Xcode 26.0
+Beta 2
+17A5241o
+24 Jun 2025
+macOS 15.4+
+
+Swift 6.2 (6.2.0.10.950)
+
+macOS 26.0 (25A5295e)
+
+iOS 26.0 (23A5276f)
+
+watchOS 26.0 (23R5296f)
+
+tvOS 26.0 (23J5295f)
+
+visionOS 26.0 (23M5279g)
+
+Download
+
+Release Notes
+
+Xcode 26.0
+Beta 1
+17A5241e
+9 Jun 2025
+macOS 15.4+
+
+Swift 6.2 (6.2.0.9.909)
+
+macOS 26.0 (25A5279m)
+
+iOS 26.0 (23A5260k)
+
+watchOS 26.0 (23R5280j)
+
+tvOS 26.0 (23J5279j)
+
+visionOS 26.0 (23M5263k)
+
+Download
+
+Release Notes
+
+Xcode 16.4
+Release
+16F6
+27 May 2025
+macOS 15.3+
+
+Swift 6.1.2 (6.1.2.1.2)
+
+macOS 15.5 (24F74)
+
+iOS 18.5 (22F76)
+
+watchOS 11.5 (22T572)
+
+tvOS 18.5 (22L572)
+
+visionOS 2.5 (22O473)
+
+Download
+
+Release Notes
+
+Xcode 16.4
+RC 1
+16F6
+15 May 2025
+macOS 15.3+
+
+Swift 6.1.2 (6.1.2.1.2)
+
+macOS 15.5 (24F74)
+
+iOS 18.5 (22F76)
+
+watchOS 11.5 (22T572)
+
+tvOS 18.5 (22L572)
+
+visionOS 2.5 (22O473)
+
+Download
+
+Release Notes
+
+Xcode 16.4
+Beta 1
+16F1t
+28 Apr 2025
+macOS 15.3+
+
+Swift 6.1.2 (6.1.2.1.2)
+
+macOS 15.5 (24F5065a)
+
+iOS 18.5 (22F5065a)
+
+watchOS 11.5 (22T5564a)
+
+tvOS 18.5 (22L5564a)
+
+visionOS 2.5 (22O5464a)
+
+Download
+
+Release Notes
+
+Xcode 16.3
+Release
+16E140
+31 Mar 2025
+macOS 15.2+
+
+Swift 6.1 (6.1.0.110.21)
+
+macOS 15.4 (24E241)
+
+iOS 18.4 (22E235)
+
+watchOS 11.4 (22T246)
+
+tvOS 18.4 (22L251)
+
+visionOS 2.4 (22O233)
+
+Download
+
+Release Notes
+
+Xcode 16.3
+RC 2
+16E140
+27 Mar 2025
+macOS 15.2+
+
+Swift 6.1 (6.1.0.110.21)
+
+macOS 15.4 (24E241)
+
+iOS 18.4 (22E235)
+
+watchOS 11.4 (22T246)
+
+tvOS 18.4 (22L251)
+
+visionOS 2.4 (22O233)
+
+Download
+
+Release Notes
+
+Xcode 16.3
+RC 1
+16E137
+24 Mar 2025
+macOS 15.2+
+
+Swift 6.1 (6.1.0.110.21)
+
+macOS 15.4 (24E241)
+
+iOS 18.4 (22E235)
+
+watchOS 11.4 (22T246)
+
+tvOS 18.4 (22L251)
+
+visionOS 2.4 (22O233)
+
+Download
+
+Release Notes
+
+Xcode 16.3
+Beta 3
+16E5129f
+17 Mar 2025
+macOS 15.2+
+
+Swift 6.1 (6.1.0.110.5)
+
+macOS 15.4 (24E5237a)
+
+iOS 18.4 (22E5231a)
+
+watchOS 11.4 (22T5243a)
+
+tvOS 18.4 (22L5249a)
+
+visionOS 2.4 (22O5230a)
+
+Download
+
+Release Notes
+
+Xcode 16.3
+Beta 2
+16E5121h
+5 Mar 2025
+macOS 15.2+
+
+Swift 6.1 (6.1.0.109.103)
+
+macOS 15.4 (24E5222d)
+
+iOS 18.4 (22E5216d)
+
+watchOS 11.4 (22T5228d)
+
+tvOS 18.4 (22L5234d)
+
+visionOS 2.4 (22O5215d)
+
+Download
+
+Release Notes
+
+Xcode 16.3
+Beta 1
+16E5104o
+21 Feb 2025
+macOS 15.2+
+
+Swift 6.1 (6.1.0.106.4)
+
+macOS 15.4 (24E5206k)
+
+iOS 18.4 (22E5200l)
+
+watchOS 11.4 (22T5212l)
+
+tvOS 18.4 (22L5218k)
+
+visionOS 2.4 (22O5199l)
+
+Download
+
+Release Notes
+
+Xcode 16.2
+Release
+16C5032a
+11 Dec 2024
+macOS 14.5+
+
+Swift 6.0.3 (6.0.3.1.10)
+
+macOS 15.2 (24C94)
+
+iOS 18.2 (22C146)
+
+watchOS 11.2 (22S97)
+
+tvOS 18.2 (22K152)
+
+visionOS 2.2 (22N799)
+
+Download
+
+Release Notes
+
+Xcode 16.2
+RC 1
+16C5031c
+5 Dec 2024
+macOS 14.5+
+
+Swift 6.0.3 (6.0.3.1.9)
+
+macOS 15.2 (24C94)
+
+iOS 18.2 (22C146)
+
+watchOS 11.2 (22S97)
+
+tvOS 18.2 (22K152)
+
+visionOS 2.2 (22N799)
+
+Download
+
+Release Notes
+
+Xcode 16.2
+Beta 3
+16C5023f
+20 Nov 2024
+macOS 14.5+
+
+Swift 6.0.3 (6.0.3.1.8)
+
+macOS 15.2 (24C5089c)
+
+iOS 18.2 (22C5142a)
+
+watchOS 11.2 (22S5094a)
+
+tvOS 18.2 (22K5148a)
+
+visionOS 2.2 (22N5794a)
+
+Download
+
+Release Notes
+
+Xcode 16.2
+Beta 2
+16C5013f
+4 Nov 2024
+macOS 14.5+
+
+Swift 6.0.3 (6.0.3.1.4)
+
+macOS 15.2 (24C5073d)
+
+iOS 18.2 (22C5125d)
+
+watchOS 11.2 (22S5077c)
+
+tvOS 18.2 (22K5132d)
+
+visionOS 2.2 (22N5778e)
+
+Download
+
+Release Notes
+
+Xcode 16.1
+Release
+16B40
+28 Oct 2024
+macOS 14.5+
+
+Swift 6.0.2 (6.0.2.1.2)
+
+macOS 15.1 (24B75)
+
+iOS 18.1 (22B74)
+
+watchOS 11.1 (22R574)
+
+tvOS 18.1 (22J572)
+
+visionOS 2.1 (22N573)
+
+Download
+
+Release Notes
+
+Xcode 16.2
+Beta 1
+16B5100e
+23 Oct 2024
+macOS 14.5+
+
+Swift 6.0.2 (6.0.2.1.2)
+
+macOS 15.2 (24C5057l)
+
+iOS 18.2 (22C5109l)
+
+watchOS 11.1 (22R574)
+
+tvOS 18.1 (22J572)
+
+visionOS 2.1 (22N573)
+
+Download
+
+Release Notes
+
+Xcode 16.1
+RC 1
+16B40
+21 Oct 2024
+macOS 14.5+
+
+Swift 6.0.2 (6.0.2.1.2)
+
+macOS 15.1 (24B75)
+
+iOS 18.1 (22B74)
+
+watchOS 11.1 (22R574)
+
+tvOS 18.1 (22J572)
+
+visionOS 2.1 (22N573)
+
+Download
+
+Release Notes
+
+Xcode 16.1
+Beta 3
+16B5029d
+7 Oct 2024
+macOS 14.5+
+
+Swift 6.0.2 (6.0.2.1.2)
+
+macOS 15.1 (24B5068a)
+
+iOS 18.1 (22B5067a)
+
+watchOS 11.1 (22R5567a)
+
+tvOS 18.1 (22J5565a)
+
+visionOS 2.1 (22N5566a)
+
+Download
+
+Release Notes
+
+Xcode 16.1
+Beta 2
+16B5014f
+17 Sep 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.9.11)
+
+macOS 15.1 (24B5046f)
+
+iOS 18.1 (22B5045f)
+
+watchOS 11.1 (22R5545f)
+
+tvOS 18.1 (22J5543e)
+
+visionOS 2.1 (22N5548c)
+
+Download
+
+Release Notes
+
+Xcode 16.0
+Release
+16A242d
+16 Sep 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.9.10)
+
+macOS 15.0 (24A336)
+
+iOS 18.0 (22A3362)
+
+watchOS 11.0 (22R350)
+
+tvOS 18.0 (22J358)
+
+visionOS 2.0 (22N331)
+
+Download
+
+Release Notes
+
+Xcode 16.0
+RC 1
+16A242
+9 Sep 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.9.10)
+
+macOS 15.0 (24A330)
+
+iOS 18.0 (22A348)
+
+watchOS 11.0 (22R349)
+
+tvOS 18.0 (22J355)
+
+visionOS 2.0 (22N316)
+
+Download
+
+Release Notes
+
+Xcode 16.0
+Beta 6
+16A5230g
+20 Aug 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.9.10)
+
+macOS 15.0 (24A5324a)
+
+iOS 18.0 (22A5342a)
+
+watchOS 11.0 (22R5344a)
+
+tvOS 18.0 (22J5350a)
+
+visionOS 2.0 (22N5312a)
+
+Download
+
+Release Notes
+
+Xcode 16.1
+Beta 1
+16B5001e
+12 Aug 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.7.6)
+
+macOS 15.1 (24B5024b)
+
+iOS 18.1 (22B5023b)
+
+watchOS 11.0 (22R5328f)
+
+tvOS 18.0 (22J5335e)
+
+visionOS 2.0 (22N5297d)
+
+Download
+
+Release Notes
+
+Xcode 16.0
+Beta 5
+16A5221g
+6 Aug 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.7.6)
+
+macOS 15.0 (24A5309c)
+
+iOS 18.0 (22A5326g)
+
+watchOS 11.0 (22R5328f)
+
+tvOS 18.0 (22J5335e)
+
+visionOS 2.0 (22N5297d)
+
+Download
+
+Release Notes
+
+Xcode 16.0
+Beta 4
+16A5211f
+23 Jul 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.6.8)
+
+macOS 15.0 (24A5298f)
+
+iOS 18.0 (22A5316f)
+
+watchOS 11.0 (22R5318f)
+
+tvOS 18.0 (22J5324f)
+
+visionOS 2.0 (22N5286f)
+
+Download
+
+Release Notes
+
+Xcode 16.0
+Beta 3
+16A5202i
+8 Jul 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.5.15)
+
+macOS 15.0 (24A5289c)
+
+iOS 18.0 (22A5307d)
+
+watchOS 11.0 (22R5309d)
+
+tvOS 18.0 (22J5315c)
+
+visionOS 2.0 (22N5277d)
+
+Download
+
+Release Notes
+
+Xcode 16.0
+Beta 2
+16A5171r
+25 Jun 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.4.52)
+
+macOS 15.0 (24A5279g)
+
+iOS 18.0 (22A5297f)
+
+watchOS 11.0 (22R5299c)
+
+tvOS 18.0 (22J5305d)
+
+visionOS 2.0 (22N5267d)
+
+Download
+
+Release Notes
+
+Xcode 16.0
+Beta 1
+16A5171c
+10 Jun 2024
+macOS 14.5+
+
+Swift 6.0 (6.0.0.3.300)
+
+macOS 15.0 (24A5264i)
+
+iOS 18.0 (22A5282g)
+
+watchOS 11.0 (22R5284g)
+
+tvOS 18.0 (22J5290f)
+
+visionOS 2.0 (22N5252g)
+
+Download
+
+Release Notes
+
+Xcode 15.4
+Release
+15F31d
+13 May 2024
+macOS 14.0+
+
+Swift 5.10 (5.10.0.13)
+
+macOS 14.5 (23F73)
+
+iOS 17.5 (21F77)
+
+watchOS 10.5 (21T569)
+
+tvOS 17.5 (21L566)
+
+visionOS 1.2 (21O5565d)
+
+Download
+
+Release Notes
+
+Xcode 15.4
+RC 1
+15F31c
+7 May 2024
+macOS 14.0+
+
+Swift 5.10 (5.10.0.13)
+
+macOS 14.5 (23F73)
+
+iOS 17.5 (21F77)
+
+watchOS 10.5 (21T569)
+
+tvOS 17.5 (21L566)
+
+visionOS 1.2 (21O5565d)
+
+Download
+
+Release Notes
+
+Xcode 15.4
+Beta 1
+15F5021i
+16 Apr 2024
+macOS 14.0+
+
+Swift 5.10 (5.10.0.13)
+
+macOS 14.5 (23F5059d)
+
+iOS 17.5 (21F5058d)
+
+watchOS 10.5 (21T5555c)
+
+tvOS 17.5 (21L5553d)
+
+visionOS 1.2 (21O5565d)
+
+Download
+
+Release Notes
+
+Xcode 15.3
+Release
+15E204a
+5 Mar 2024
+macOS 14.0+
+
+Swift 5.10 (5.10.0.13)
+
+macOS 14.4 (23E208)
+
+iOS 17.4 (21E210)
+
+watchOS 10.4 (21T214)
+
+tvOS 17.4 (21L224)
+
+visionOS 1.1 (21O200)
+
+Download
+
+Release Notes
+
+Xcode 15.3
+RC 2
+15E204a
+4 Mar 2024
+macOS 14.0+
+
+Swift 5.10 (5.10.0.13)
+
+macOS 14.4 (23E208)
+
+iOS 17.4 (21E210)
+
+watchOS 10.4 (21T214)
+
+tvOS 17.4 (21L224)
+
+visionOS 1.1 (21O200)
+
+Download
+
+Release Notes
+
+Xcode 15.3
+RC 1
+15E5202a
+27 Feb 2024
+macOS 14.0+
+
+Swift 5.10 (5.10.0.13)
+
+macOS 14.4 (23E5196c)
+
+iOS 17.4 (21E212)
+
+watchOS 10.4 (21T5202c)
+
+tvOS 17.4 (21L5212c)
+
+visionOS 1.1 (21O5188b)
+
+Download
+
+Release Notes
+
+Xcode 15.3
+Beta 3
+15E5194e
+13 Feb 2024
+macOS 14.0+
+
+Swift 5.10 (5.10.0.13)
+
+macOS 14.4 (23E5196c)
+
+iOS 17.4 (21E5200b)
+
+watchOS 10.4 (21T5202c)
+
+tvOS 17.4 (21L5212c)
+
+visionOS 1.1 (21O5188b)
+
+Download
+
+Release Notes
+
+Xcode 15.3
+Beta 2
+15E5188j
+6 Feb 2024
+macOS 14.0+
+
+Swift 5.10 (5.10.0.12.7)
+
+macOS 14.4 (23E5191c)
+
+iOS 17.4 (21E5195d)
+
+watchOS 10.4 (21T5196c)
+
+tvOS 17.4 (21L5206e)
+
+visionOS 1.1 (21O5181e)
+
+Download
+
+Release Notes
+
+Xcode 15.3
+Beta 1
+15E5178i
+25 Jan 2024
+macOS 14.0+
+
+Swift 5.10 (5.10.0.10.5)
+
+macOS 14.4 (23E5180g)
+
+iOS 17.4 (21E5184g)
+
+watchOS 10.4 (21T5185f)
+
+tvOS 17.4 (21L5195f)
+
+visionOS 1.0 (21N301)
+
+Download
+
+Release Notes
+
+Xcode 15.2
+Release
+15C500b
+8 Jan 2024
+macOS 13.5+
+
+Swift 5.9.2 (5.9.2.2.56)
+
+macOS 14.2 (23C53)
+
+iOS 17.2 (21C52)
+
+watchOS 10.2 (21S355)
+
+tvOS 17.2 (21K354)
+
+visionOS 1.0 (21N301)
+
+Download
+
+Release Notes
+
+Xcode 15.2
+Beta 1
+15C5500c
+12 Dec 2023
+macOS 13.5+
+
+Swift 5.9.2 (5.9.2.2.56)
+
+macOS 14.2 (23C53)
+
+iOS 17.2 (21C52)
+
+watchOS 10.2 (21S355)
+
+tvOS 17.2 (21K354)
+
+visionOS 1.0 (21N301)
+
+Download
+
+Release Notes
+
+Xcode 15.1
+Release
+15C65
+11 Dec 2023
+macOS 13.5+
+
+Swift 5.9.2 (5.9.2.2.56)
+
+macOS 14.2 (23C53)
+
+iOS 17.2 (21C52)
+
+watchOS 10.2 (21S355)
+
+tvOS 17.2 (21K354)
+
+Download
+
+Release Notes
+
+Xcode 15.1
+RC 1
+15C65
+5 Dec 2023
+macOS 13.5+
+
+Swift 5.9.2 (5.9.2.2.56)
+
+macOS 14.2 (23C53)
+
+iOS 17.2 (21C52)
+
+watchOS 10.2 (21S355)
+
+tvOS 17.2 (21K354)
+
+Download
+
+Release Notes
+
+Xcode 15.1
+Beta 3
+15C5059c
+14 Nov 2023
+macOS 13.5+
+
+Swift 5.9.2 (5.9.2.2.56)
+
+macOS 14.2 (23C5047d)
+
+iOS 17.2 (21C5046b)
+
+watchOS 10.2 (21S5349d)
+
+tvOS 17.2 (21K5348e)
+
+visionOS 1.0 (21N5295a)
+
+Download
+
+Release Notes
+
+Xcode 15.1
+Beta 2
+15C5042i
+26 Oct 2023
+macOS 13.5+
+
+Swift 5.9.2 (5.9.2.2.51)
+
+macOS 14.2 (23C5030d)
+
+iOS 17.2 (21C5029d)
+
+watchOS 10.2 (21S5331d)
+
+tvOS 17.2 (21K5330d)
+
+visionOS 1.0 (21N5259i)
+
+Download
+
+Release Notes
+
+Xcode 15.0.1
+Release
+15A507
+18 Oct 2023
+macOS 13.5+
+
+Swift 5.9 (5.9.0.128.108)
+
+macOS 14.0 (23A334)
+
+iOS 17.0 (21A326)
+
+watchOS 10.0 (21R354)
+
+tvOS 17.0 (21J351)
+
+Download
+
+Release Notes
+
+Xcode 15.0.1
+RC 1
+15A507
+11 Oct 2023
+macOS 13.5+
+
+Swift 5.9 (5.9.0.128.108)
+
+macOS 14.0 (23A334)
+
+iOS 17.0 (21A326)
+
+watchOS 10.0 (21R354)
+
+tvOS 17.0 (21J351)
+
+Download
+
+Release Notes
+
+Xcode 15.1
+Beta 1
+15C5028h
+3 Oct 2023
+macOS 13.5+
+
+Swift 5.9 (5.9.2.1.6)
+
+macOS 14.0 (23A334)
+
+iOS 17.0 (21A326)
+
+watchOS 10.0 (21R354)
+
+tvOS 17.0 (21J351)
+
+visionOS 1.0 (21N5259i)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+Release
+15A240d
+18 Sep 2023
+macOS 13.5+
+
+Swift 5.9 (5.9.0.128.108)
+
+macOS 14.0 (23A334)
+
+iOS 17.0 (21A325)
+
+watchOS 10.0 (21R354)
+
+tvOS 17.0 (21J351)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+RC 1
+15A240d
+12 Sep 2023
+macOS 13.5+
+
+Swift 5.9 (5.9.0.128.108)
+
+macOS 14.0 (23A334)
+
+iOS 17.0 (21A325)
+
+watchOS 10.0 (21R354)
+
+tvOS 17.0 (21J351)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+Beta 8
+15A5229m
+29 Aug 2023
+macOS 13.4+
+
+Swift 5.9 (5.9.0.128.106)
+
+macOS 14.0 (23A5334a)
+
+iOS 17.0 (21A5325a)
+
+watchOS 10.0 (21R5354a)
+
+tvOS 17.0 (21J5351a)
+
+visionOS 1.0 (21N5233e)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+Beta 7
+15A5229h
+22 Aug 2023
+macOS 13.4+
+
+Swift 5.9 (5.9.0.128.106)
+
+macOS 14.0 (23A5326c)
+
+iOS 17.0 (21A5317a)
+
+watchOS 10.0 (21R5346a)
+
+tvOS 17.0 (21J5345a)
+
+visionOS 1.0 (21N5207h)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+Beta 6
+15A5219j
+8 Aug 2023
+macOS 13.4+
+
+Swift 5.9 (5.9.0.128.2)
+
+macOS 14.0 (23A5312c)
+
+iOS 17.0 (21A5303c)
+
+watchOS 10.0 (21R5332e)
+
+tvOS 17.0 (21J5330e)
+
+visionOS 1.0 (21N5207h)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+Beta 5
+15A5209g
+25 Jul 2023
+macOS 13.4+
+
+Swift 5.9 (5.9.0.124.4)
+
+macOS 14.0 (23A5301f)
+
+iOS 17.0 (21A5291f)
+
+watchOS 10.0 (21R5320f)
+
+tvOS 17.0 (21J5318e)
+
+visionOS 1.0 (21N5207e)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+Beta 4
+15A5195m
+11 Jul 2023
+macOS 13.4+
+
+Swift 5.9 (5.9.0.120.7)
+
+macOS 14.0 (23A5286f)
+
+iOS 17.0 (21A5277g)
+
+watchOS 10.0 (21R5305e)
+
+tvOS 17.0 (21J5303f)
+
+visionOS 1.0 (21N5165f)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+Beta 3
+15A5195k
+5 Jul 2023
+macOS 13.4+
+
+Swift 5.9 (5.9.0.120.7)
+
+macOS 14.0 (23A5286f)
+
+iOS 17.0 (21A5277g)
+
+watchOS 10.0 (21R5305e)
+
+tvOS 17.0 (21J5303f)
+
+visionOS 1.0 (21N5165f)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+Beta 2
+15A5161b
+21 Jun 2023
+macOS 13.4+
+
+Swift 5.9 (5.9.0.114.10)
+
+macOS 14.0 (23A5276e)
+
+iOS 17.0 (21A5268f)
+
+watchOS 10.0 (21R5295e)
+
+tvOS 17.0 (21J5293e)
+
+visionOS 1.0 (21N5165f)
+
+Download
+
+Release Notes
+
+Xcode 15.0
+Beta 1
+15A5160n
+5 Jun 2023
+macOS 13.3+
+
+Swift 5.9 (5.9.0.114.6)
+
+macOS 14.0 (23A5257p)
+
+iOS 17.0 (21A5248u)
+
+watchOS 10.0 (21R5275s)
+
+tvOS 17.0 (21J5273p)
+
+Download
+
+Release Notes
+
+Xcode 14.3.1
+Release
+14E300c
+1 Jun 2023
+macOS 13.0+
+
+Swift 5.8.1 (5.8.0.124.5)
+
+macOS 13.3 (22E245)
+
+iOS 16.4 (20E238)
+
+watchOS 9.4 (20T248)
+
+tvOS 16.4 (20L489)
+
+Download
+
+Release Notes
+
+Xcode 14.3.1
+RC 1
+14E300b
+17 May 2023
+macOS 13.0+
+
+Swift 5.8.1 (5.8.0.124.5)
+
+macOS 13.3 (22E245)
+
+iOS 16.4 (20E238)
+
+watchOS 9.4 (20T248)
+
+tvOS 16.4 (20L489)
+
+Download
+
+Release Notes
+
+Xcode 14.3
+Release
+14E222b
+30 Mar 2023
+macOS 13.0+
+
+Swift 5.8 (5.8.0.124.2)
+
+macOS 13.3 (22E245)
+
+iOS 16.4 (20E238)
+
+watchOS 9.4 (20T248)
+
+tvOS 16.4 (20L489)
+
+Download
+
+Release Notes
+
+Xcode 14.3
+RC 2
+14E222b
+27 Mar 2023
+macOS 13.0+
+
+Swift 5.8 (5.8.0.124.2)
+
+macOS 13.3 (22E245)
+
+iOS 16.4 (20E238)
+
+watchOS 9.4 (20T248)
+
+tvOS 16.4 (20L489)
+
+Download
+
+Release Notes
+
+Xcode 14.3
+RC 1
+14E222a
+21 Mar 2023
+macOS 13.0+
+
+Swift 5.8 (5.8.0.124.1)
+
+macOS 13.3 (22E245)
+
+iOS 16.4 (20E238)
+
+watchOS 9.4 (20T248)
+
+tvOS 16.4 (20L489)
+
+Download
+
+Release Notes
+
+Xcode 14.3
+Beta 3
+14E5215g
+15 Mar 2023
+macOS 13.0+
+
+Swift 5.8 (5.8.0.124.1)
+
+macOS 13.3 (22E5245a)
+
+iOS 16.4 (20E5238a)
+
+watchOS 9.4 (20T5248a)
+
+tvOS 16.4 (20L5489a)
+
+Download
+
+Release Notes
+
+Xcode 14.3
+Beta 2
+14E5207e
+28 Feb 2023
+macOS 13.0+
+
+Swift 5.8 (5.8.0.119.11)
+
+macOS 13.3 (22E5230e)
+
+iOS 16.4 (20E5223f)
+
+watchOS 9.4 (20T5233d)
+
+tvOS 16.4 (20L5474e)
+
+Download
+
+Release Notes
+
+Xcode 14.3
+Beta 1
+14E5197f
+16 Feb 2023
+macOS 13.0+
+
+Swift 5.8 (5.8.0.117.11)
+
+macOS 13.3 (22E5219e)
+
+iOS 16.4 (20E5212f)
+
+watchOS 9.4 (20T5222f)
+
+tvOS 16.4 (20L5463g)
+
+Download
+
+Release Notes
+
+Xcode 14.2
+Release
+14C18
+13 Dec 2022
+macOS 12.5+
+
+Swift 5.7.2 (5.7.2.135.5)
+
+macOS 13.1 (22C55)
+
+iOS 16.2 (20C52)
+
+watchOS 9.1 (20S71)
+
+tvOS 16.1 (20K67)
+
+Download
+
+Release Notes
+
+Xcode 14.2
+RC 1
+14C18
+7 Dec 2022
+macOS 12.5+
+
+Swift 5.7.2 (5.7.2.135.5)
+
+macOS 13.1 (22C55)
+
+iOS 16.2 (20C52)
+
+watchOS 9.1 (20S71)
+
+tvOS 16.1 (20K67)
+
+Download
+
+Release Notes
+
+Xcode 14.1
+Release
+14B47b
+1 Nov 2022
+macOS 12.5+
+
+Swift 5.7.1 (5.7.1.135.3)
+
+macOS 13.0 (22A372)
+
+iOS 16.1 (20B71)
+
+watchOS 9.1 (20S71)
+
+tvOS 16.1 (20K67)
+
+Download
+
+Release Notes
+
+Xcode 14.1
+RC 2
+14B47b
+24 Oct 2022
+macOS 12.5+
+
+Swift 5.7.1 (5.7.1.135.3)
+
+macOS 13.0 (22A372)
+
+iOS 16.1 (20B71)
+
+watchOS 9.1 (20S71)
+
+tvOS 16.1 (20K67)
+
+Download
+
+Release Notes
+
+Xcode 14.1
+RC 1
+14B47
+18 Oct 2022
+macOS 12.5+
+
+Swift 5.7.1 (5.7.1.135.2)
+
+macOS 13.0 (22A372)
+
+iOS 16.1 (20B71)
+
+watchOS 9.1 (20S71)
+
+tvOS 16.1 (20K67)
+
+Download
+
+Release Notes
+
+Xcode 14.1
+Beta 3
+14B5033e
+27 Sep 2022
+macOS 12.5+
+
+Swift 5.7.1 (5.7.1.134.3)
+
+macOS 13.0 (22A5358d)
+
+iOS 16.1 (20B5056e)
+
+watchOS 9.1 (20S5055d)
+
+tvOS 16.1 (20K5052c)
+
+Download
+
+Release Notes
+
+Xcode 14.0.1
+Release
+14A400
+26 Sep 2022
+macOS 12.5+
+
+Swift 5.7 (5.7.0.127.4)
+
+macOS 12.3 (21E226)
+
+iOS 16.0 (20A360)
+
+watchOS 9.0 (20R362)
+
+tvOS 16.0 (20J373)
+
+Download
+
+Release Notes
+
+Xcode 14.1
+Beta 2
+14B5024i
+20 Sep 2022
+macOS 12.5+
+
+Swift 5.7.1 (5.7.1.131.4)
+
+macOS 13.0 (22A5342f)
+
+iOS 16.1 (20B5045d)
+
+watchOS 9.1 (20S5044e)
+
+tvOS 16.1 (20K5041d)
+
+Download
+
+Release Notes
+
+Xcode 14.0.1
+RC 1
+14A400
+16 Sep 2022
+macOS 12.5+
+
+Swift 5.7 (5.7.0.127.4)
+
+macOS 12.3 (21E226)
+
+iOS 16.0 (20A360)
+
+watchOS 9.0 (20R362)
+
+tvOS 16.0 (20J373)
+
+Download
+
+Release Notes
+
+Xcode 14.1
+Beta 1
+14B5024h
+14 Sep 2022
+macOS 12.5+
+
+Swift 5.7.1 (5.7.1.131.4)
+
+macOS 13.0 (22A5342f)
+
+iOS 16.1 (20B5045d)
+
+watchOS 9.1 (20S5044e)
+
+tvOS 16.1 (20K5041d)
+
+Download
+
+Release Notes
+
+Xcode 14.0
+Release
+14A309
+12 Sep 2022
+macOS 12.5+
+
+Swift 5.7 (5.7.0.127.4)
+
+macOS 12.3 (21E226)
+
+iOS 16.0 (20A360)
+
+watchOS 9.0 (20R362)
+
+tvOS 16.0 (20J373)
+
+Download
+
+Release Notes
+
+Xcode 14.0
+RC 1
+14A309
+7 Sep 2022
+macOS 12.5+
+
+Swift 5.7 (5.7.0.127.4)
+
+macOS 12.3 (21E226)
+
+iOS 16.0 (20A360)
+
+watchOS 9.0 (20R362)
+
+tvOS 16.0 (20J373)
+
+Download
+
+Release Notes
+
+Xcode 14.0
+Beta 6
+14A5294g
+23 Aug 2022
+macOS 12.4+
+
+Swift 5.7 (5.7.0.123.8)
+
+macOS 13.0 (22A5321d)
+
+iOS 16.0 (20A5339d)
+
+watchOS 9.0 (20R5343e)
+
+tvOS 16.0 (20J5355f)
+
+Download
+
+Release Notes
+
+Xcode 14.0
+Beta 5
+14A5294e
+8 Aug 2022
+macOS 12.4+
+
+Swift 5.7 (5.7.0.123.8)
+
+macOS 13.0 (22A5321d)
+
+iOS 16.0 (20A5339d)
+
+watchOS 9.0 (20R5343e)
+
+tvOS 16.0 (20J5355f)
+
+Download
+
+Release Notes
+
+Xcode 14.0
+Beta 4
+14A5284g
+27 Jul 2022
+macOS 12.4+
+
+Swift 5.7 (5.7.0.123.7)
+
+macOS 13.0 (22A5311f)
+
+iOS 16.0 (20A5328h)
+
+watchOS 9.0 (20R5332f)
+
+tvOS 16.0 (20J5344e)
+
+Download
+
+Release Notes
+
+Xcode 14.0
+Beta 3
+14A5270f
+6 Jul 2022
+macOS 12.4+
+
+Swift 5.7 (5.7.0.120.1)
+
+macOS 13.0 (22A5295f)
+
+iOS 16.0 (20A5312e)
+
+watchOS 9.0 (20R5316e)
+
+tvOS 16.0 (20J5328e)
+
+Download
+
+Release Notes
+
+Xcode 14.0
+Beta 2
+14A5229c
+22 Jun 2022
+macOS 12.4+
+
+Swift 5.7 (5.7.0.113.202)
+
+macOS 13.0 (22A5286g)
+
+iOS 16.0 (20A5303f)
+
+watchOS 9.0 (20R5307f)
+
+tvOS 16.0 (20J5319f)
+
+Download
+
+Release Notes
+
+Xcode 14.0
+Beta 1
+14A5228q
+6 Jun 2022
+macOS 12.4+
+
+Swift 5.7 (5.7.0.113.202)
+
+macOS 13.0 (22A5266o)
+
+iOS 16.0 (20A5283m)
+
+watchOS 9.0 (20R5287p)
+
+tvOS 16.0 (20J5299n)
+
+Download
+
+Release Notes
+
+Xcode 13.4.1
+Release
+13F100
+2 Jun 2022
+macOS 12.0+
+
+Swift 5.6.1 (5.6.0.323.66)
+
+macOS 12.3 (21E226)
+
+iOS 15.5 (19F64)
+
+watchOS 8.5 (19T241)
+
+tvOS 15.4 (19L439)
+
+Download
+
+Release Notes
+
+Xcode 13.4
+Release
+13F17a
+16 May 2022
+macOS 12.0+
+
+Swift 5.6.1 (5.6.0.323.66)
+
+macOS 12.3 (21E226)
+
+iOS 15.5 (19F64)
+
+watchOS 8.5 (19T241)
+
+tvOS 15.4 (19L439)
+
+Download
+
+Release Notes
+
+Xcode 13.4
+RC 1
+13F17a
+12 May 2022
+macOS 12.0+
+
+Swift 5.6.1 (5.6.0.323.66)
+
+macOS 12.3 (21E226)
+
+iOS 15.5 (19F64)
+
+watchOS 8.5 (19T241)
+
+tvOS 15.4 (19L439)
+
+[… truncated 38263 chars …]
