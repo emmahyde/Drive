@@ -162,7 +162,7 @@ pub(crate) async fn apply_edits<F, Fut>(
     edits: Vec<FileEdit>,
     session_context: &SessionContext,
     ai_identifiers: &AIIdentifiers,
-    background_executor: Arc<Background>,
+    _background_executor: Arc<Background>,
     auth_state: Arc<AuthState>,
     passive_diff: bool,
     read_file: F,

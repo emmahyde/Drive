@@ -526,7 +526,7 @@ impl AuthManager {
 
     /// Persists (or removes) the current user and credentials to/from secure storage,
     /// based on the current auth state.
-    fn persist(&self, ctx: &mut ModelContext<Self>) {
+    fn persist(&self, _ctx: &mut ModelContext<Self>) {
         match self.auth_state.persist_action() {
             PersistAction::Remove => {
                 // Drive: no-op; Firebase keychain path removed per ADR-0004.

@@ -22,11 +22,9 @@ pub use improved_palette_search_layer::{ImprovedPaletteSearch, IMPROVED_PALETTE_
 use lazy_static::lazy_static;
 pub use login_layer::{AuthFlowInstructions, LOGIN_LAYER};
 use warp_core::user_preferences::GetUserPreferences as _;
-use warpui::{AppContext, SingletonEntity};
+use warpui::AppContext;
 
-use crate::auth::auth_state::AuthStateProvider;
-use crate::channel::{Channel, ChannelState};
-use crate::send_telemetry_sync_from_app_ctx;
+use crate::channel::Channel;
 
 /// Number of buckets we are using to partition user traffic. The largest valid
 /// bucket index is NUM_BUCKETS - 1.

@@ -24823,7 +24823,7 @@ impl TerminalView {
 
         if let Some((is_ssh, shell)) = session_info {
             let auth_state = self.auth_state.clone();
-            let executor = ctx.background_executor().clone();
+            let _executor = ctx.background_executor().clone();
             ctx.on_next_frame_drawn(move || {
                 let block_event = TelemetryEvent::BaselineCommandLatency(BlockLatencyInfo {
                     command: block_latency_data.command,

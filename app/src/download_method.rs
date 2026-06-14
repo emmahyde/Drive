@@ -9,7 +9,7 @@ use crate::server::telemetry::{DownloadSource, TelemetryEvent};
 /// Determine the Warp download method (if possible) and send a telemetry event reporting that
 /// method
 pub fn determine_and_report(auth_state: Arc<AuthState>, executor: Arc<Background>) {
-    let telemetry_executor = executor.clone();
+    let _telemetry_executor = executor.clone();
     executor
         .spawn(async move {
             let download_source = check_download_source().await;

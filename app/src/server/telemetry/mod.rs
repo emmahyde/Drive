@@ -15,7 +15,6 @@ use anyhow::Result;
 pub use collector::*;
 pub use context::telemetry_context;
 pub use events::*;
-use telemetry_message::BatchMessageItem as RudderBatchMessage;
 use warpui::telemetry::Event;
 
 use crate::auth::UserUid;

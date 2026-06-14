@@ -2614,7 +2614,7 @@ pub fn get_shell_starter(
 
 fn get_shell_starter_internal(
     shell_starter_source: ShellStarterSource,
-    background_executor: Arc<Background>,
+    _background_executor: Arc<Background>,
     auth_state: &AuthState,
 ) -> ShellStarter {
     match shell_starter_source {

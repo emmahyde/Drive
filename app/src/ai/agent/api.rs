@@ -16,7 +16,7 @@ pub use convert_from::{
 };
 use futures_lite::Stream;
 use mcp::TemplatableMCPServerInfo;
-pub use local_impl::{generate_multi_agent_output_local, mcp_peer_lookup_for, PeerLookup};
+pub use local_impl::{generate_multi_agent_output_local, mcp_peer_lookup_for};
 pub use r#impl::generate_multi_agent_output;
 use serde::Serialize;
 use warp_core::channel::ChannelState;

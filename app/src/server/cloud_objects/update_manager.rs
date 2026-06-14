@@ -13,15 +13,14 @@ use futures::stream::AbortHandle;
 use itertools::Itertools;
 use lazy_static::lazy_static;
 use regex::Regex;
-use warp_core::features::FeatureFlag;
 use warp_core::report_error;
 use warp_graphql::mcp_gallery_template::MCPGalleryTemplate;
 use warp_graphql::object_permissions::AccessLevel;
 use warp_graphql::scalars::time::ServerTimestamp;
 use warp_util::sync::Condition;
-use warpui::r#async::{FutureId, Timer};
+use warpui::r#async::FutureId;
 use warpui::{
-    duration_with_jitter, AppContext, Entity, ModelContext, RequestState, RetryOption,
+    AppContext, Entity, ModelContext, RequestState, RetryOption,
     SingletonEntity,
 };
 
@@ -33,7 +32,6 @@ use crate::ai::ambient_agents::scheduled::{
 use crate::ai::ambient_agents::AmbientAgentTaskId;
 use crate::ai::blocklist::BlocklistAIHistoryModel;
 use crate::ai::cloud_environments::{AmbientAgentEnvironment, CloudAmbientAgentEnvironmentModel};
-use crate::ai::execution_profiles::profiles::AIExecutionProfilesModel;
 use crate::ai::execution_profiles::{AIExecutionProfile, CloudAIExecutionProfileModel};
 use crate::ai::facts::{AIFact, CloudAIFactModel};
 #[cfg(not(target_family = "wasm"))]
@@ -51,12 +49,9 @@ use crate::cloud_object::model::view::{CloudViewModel, Editor, EditorState};
 use crate::cloud_object::{
     CloudLinkSharing, CloudModelType, CloudObject, CloudObjectEventEntrypoint, CloudObjectLocation,
     CloudObjectSyncStatus, CreateCloudObjectResult, CreateObjectRequest, GenericCloudObject,
-    GenericServerObject, GenericStringObjectFormat, JsonObjectType, NumInFlightRequests,
+    GenericServerObject, GenericStringObjectFormat, JsonObjectType,
     ObjectDeleteResult, ObjectIdType, ObjectMetadataUpdateResult, ObjectPermissionsUpdateData,
-    ObjectType, Owner, Revision, RevisionAndLastEditor, ServerAIExecutionProfile, ServerAIFact,
-    ServerAmbientAgentEnvironment, ServerCloudAgentConfig, ServerCloudObject,
-    ServerEnvVarCollection, ServerMCPServer, ServerMetadata, ServerPermissions, ServerPreference,
-    ServerScheduledAmbientAgent, ServerTemplatableMCPServer, ServerWorkflowEnum, Space,
+    ObjectType, Owner, Revision, RevisionAndLastEditor, ServerCloudObject, ServerMetadata, ServerPermissions, Space,
     UpdateCloudObjectResult,
 };
 use crate::drive::drive_helpers::{
@@ -68,15 +63,12 @@ use crate::drive::folders::{CloudFolderModel, FolderId};
 use crate::drive::sharing::SharingAccessLevel;
 use crate::drive::CloudObjectTypeAndId;
 use crate::env_vars::{CloudEnvVarCollectionModel, EnvVarCollection};
-use crate::network::{NetworkStatus, NetworkStatusEvent, NetworkStatusKind};
+use crate::network::NetworkStatusEvent;
 use crate::notebooks::{CloudNotebookModel, NotebookId};
 use crate::persistence::ModelEvent;
 use crate::server::ids::{
     parse_sqlite_id_to_uid, ClientId, HashableId, HashedSqliteId, ObjectUid, ServerId, SyncId,
     ToServerId,
-};
-use crate::server::retry_strategies::{
-    OUT_OF_BAND_REQUEST_RETRY_STRATEGY, PERIODIC_POLL, PERIODIC_POLL_RETRY_STRATEGY,
 };
 use crate::server::server_api::object::{GuestIdentifier, ObjectClient};
 use crate::server::sync_queue::SyncQueueEvent;
@@ -84,8 +76,7 @@ use crate::settings::cloud_preferences::Preference;
 use crate::workflows::workflow::Workflow;
 use crate::workflows::workflow_enum::{CloudWorkflowEnum, CloudWorkflowEnumModel, WorkflowEnum};
 use crate::workflows::{CloudWorkflowModel, WorkflowId};
-use crate::workspaces::team_tester::{TeamTesterStatus, TeamTesterStatusEvent};
-use crate::workspaces::update_manager::TeamUpdateManager;
+use crate::workspaces::team_tester::TeamTesterStatusEvent;
 use crate::workspaces::user_profiles::{UserProfileWithUID, UserProfiles};
 use crate::workspaces::user_workspaces::UserWorkspaces;
 
@@ -204,7 +195,7 @@ impl UpdateManager {
     ) -> Self {
         // Server-sync subscriptions removed (ADR-0006); ctx unused at construction.
         let _ = ctx;
-        let mut this = Self {
+        let this = Self {
             model_event_sender,
             object_client,
             next_poll_abort_handle: None,
@@ -2709,10 +2700,10 @@ impl UpdateManager {
         model: M,
         owner: Owner,
         client_id: ClientId,
-        entrypoint: CloudObjectEventEntrypoint,
+        _entrypoint: CloudObjectEventEntrypoint,
         force_expand: bool,
         initial_folder_id: Option<SyncId>,
-        initiated_by: InitiatedBy,
+        _initiated_by: InitiatedBy,
         ctx: &mut ModelContext<Self>,
     ) where
         K: HashableId
@@ -3009,7 +3000,7 @@ impl UpdateManager {
         &mut self,
         model: M,
         object_id: SyncId,
-        revision_ts: Option<Revision>,
+        _revision_ts: Option<Revision>,
         ctx: &mut ModelContext<Self>,
     ) where
         K: HashableId
