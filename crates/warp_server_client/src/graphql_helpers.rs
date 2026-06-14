@@ -44,7 +44,8 @@ where
                     GraphQLError::RequestError(_)
                     | GraphQLError::StagingAccessBlocked
                     | GraphQLError::IapChallengeBlocked
-                    | GraphQLError::ResponseError(_) => false,
+                    | GraphQLError::ResponseError(_)
+                    | GraphQLError::EgressDenied(_) => false,
                 };
                 if !base_client.is_auth_refresh_allowed() && is_auth_rejection {
                     anyhow::bail!("server rejected authentication credentials");

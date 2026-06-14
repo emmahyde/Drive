@@ -20,6 +20,11 @@ const IDENTITY_TOKEN_DURATION: Duration = Duration::from_hours(3);
 /// AWS STS audience for Warp Oz OIDC federation.
 const AWS_AUDIENCE: &str = "sts.amazonaws.com";
 
+/// Stub — GCP OIDC federation for AWS is not supported in Drive.
+fn aws_role_session_name(run_id: &str) -> String {
+    format!("drive-aws-{run_id}")
+}
+
 /// Provides AWS Web Identity credentials for the agent session.
 pub(crate) struct AwsCloudProvider {
     /// ARN of the role to assume.

@@ -105,7 +105,7 @@ mod text_layout;
 fn maybe_warn_team_api_key(ctx: &AppContext) {
     let auth_state = AuthStateProvider::handle(ctx).as_ref(ctx).get();
     let owner_type = auth_state.api_key_owner_type();
-    if !matches!(owner_type, Some(OwnerType::Team)) {
+    if !matches!(owner_type, Some(warp_server_auth::credentials::OwnerType::Team)) {
         return;
     }
 
@@ -171,7 +171,7 @@ fn dispatch_command(
             schedule::run(ctx, global_options, schedule_cmd)
         }
         CliCommand::Secret(_) => Err(anyhow::anyhow!("invalid value 'secret'")),
-        CliCommand::Federate(_) => Err(anyhow::anyhow!("invalid value 'federate'"))
+        CliCommand::Federate(_) => Err(anyhow::anyhow!("invalid value 'federate'")),
         CliCommand::HarnessSupport(args) => {
             if !FeatureFlag::AgentHarness.is_enabled() {
                 return Err(anyhow::anyhow!("invalid value 'harness-support'"));

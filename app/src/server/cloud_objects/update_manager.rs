@@ -461,6 +461,15 @@ impl UpdateManager {
         // no-op: RTC/server-push path removed (ADR-0006)
     }
 
+    /// Stub — server-sync transport removed (ADR-0006).
+    pub fn resync_object(
+        &mut self,
+        _cloud_object_type_and_id: &crate::drive::CloudObjectTypeAndId,
+        _ctx: &mut ModelContext<Self>,
+    ) {
+        // no-op
+    }
+
 
     /// Handles an update to a cloud object by updating the in-memory model and sqlite. The update
     /// is split into two parts. (1) If the incoming revision is > in-memory revision (or there is no in-memory revision),

@@ -1,5 +1,5 @@
 mod interaction_mode;
-mod serialized_block;
+pub(crate) mod serialized_block;
 
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};

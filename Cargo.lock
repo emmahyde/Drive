@@ -14247,6 +14247,7 @@ dependencies = [
  "rayon",
  "regex",
  "regex-automata",
+ "remote_server",
  "repo_metadata",
  "reqwest",
  "rmcp",

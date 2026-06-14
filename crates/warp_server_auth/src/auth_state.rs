@@ -303,6 +303,18 @@ impl AuthState {
     pub fn api_key_owner_type(&self) -> Option<OwnerType> {
         self.credentials.read().as_ref()?.api_key_owner_type()
     }
+
+    /// Stub — remote server is not supported in Drive (SPEC §1.2).
+    pub fn set_remote_server_bearer_token(&self, _token: String) {}
+
+    /// Stub — remote server is not supported in Drive (SPEC §1.2).
+    pub fn apply_remote_server_auth_context(
+        &self,
+        _token: Option<String>,
+        _user_id: Option<String>,
+        _user_email: Option<String>,
+    ) {
+    }
 }
 
 /// AuthStateProvider is a singleton model which provides a reference to the global AuthState.

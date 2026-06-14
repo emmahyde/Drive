@@ -14,10 +14,7 @@ pub(crate) struct UserProperties {
 
 impl From<GqlUserOutput> for UserProperties {
     fn from(user_output: GqlUserOutput) -> Self {
-        let principal_type = user_output
-            .principal_type
-            .map(|pt| pt.into())
-            .unwrap_or_default();
+        let principal_type = warp_server_auth::user::PrincipalType::User;
         let user_properties = user_output.user;
 
         let is_on_work_domain = user_properties.is_on_work_domain;
@@ -29,13 +26,6 @@ impl From<GqlUserOutput> for UserProperties {
             .as_ref()
             .and_then(|info| info.linked_at);
 
-        let anonymous_user_type = user_properties
-            .anonymous_user_info
-            .as_ref()
-            .map(|info| info.anonymous_user_type.clone());
-        let personal_object_limits = user_properties
-            .anonymous_user_info
-            .and_then(|info| info.personal_object_limits.clone());
         let user_profile = user_properties.profile;
         let local_id = UserUid::new(user_profile.uid.as_str());
         let needs_sso_link = user_profile.needs_sso_link;
@@ -48,15 +38,22 @@ impl From<GqlUserOutput> for UserProperties {
         // Convert LLM model choices from the GraphQL response.
         let llms = user_properties.llms.try_into().unwrap_or_default();
 
+        let metadata = warp_server_auth::user::UserMetadata {
+            email: user_profile.email.unwrap_or_default(),
+            display_name: user_profile.display_name,
+            photo_url: user_profile.photo_url,
+        };
+
         let user = User {
             is_onboarded,
             local_id,
-            metadata: user_profile.into(),
+            metadata,
             needs_sso_link,
-            anonymous_user_type: anonymous_user_type.and_then(|t| t.try_into().ok()),
+            anonymous_user_type: None,
             is_on_work_domain,
-            linked_at,
-            personal_object_limits: personal_object_limits.and_then(|t| t.try_into().ok()),
+            linked_at: linked_at
+                .map(|ts| warp_server_auth::user::ServerTimestamp::new(ts.utc())),
+            personal_object_limits: None,
             principal_type,
             global_skills,
         };

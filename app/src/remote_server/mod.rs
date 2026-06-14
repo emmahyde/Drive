@@ -1,3 +1,12 @@
+// Re-exports from the external remote_server crate for items that
+// callers still reference as `crate::remote_server::<item>`.
+pub use ::remote_server::client;
+pub use ::remote_server::manager;
+pub use ::remote_server::proto;
+pub use ::remote_server::protocol;
+pub use ::remote_server::repo_metadata_proto;
+pub use ::remote_server::setup;
+
 #[cfg(not(target_family = "wasm"))]
 pub mod auth_context;
 #[cfg(not(target_family = "wasm"))]

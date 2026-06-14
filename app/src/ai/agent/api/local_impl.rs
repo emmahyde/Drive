@@ -41,19 +41,17 @@ impl ToolDispatcher for AppToolDispatcher {
                 format!("MCP server for tool '{}' not found", call.name),
             ),
             Some(peer) => {
-                let args: serde_json::Value = call
+                let args_map: serde_json::Map<String, serde_json::Value> = call
                     .args
                     .map(|s| {
-                        serde_json::Value::Object(
-                            s.fields
-                                .into_iter()
-                                .map(|(k, v)| (k, prost_value_to_json(v)))
-                                .collect(),
-                        )
+                        s.fields
+                            .into_iter()
+                            .map(|(k, v)| (k, prost_value_to_json(v)))
+                            .collect()
                     })
-                    .unwrap_or(serde_json::Value::Object(Default::default()));
+                    .unwrap_or_default();
                 let params =
-                    rmcp::model::CallToolRequestParams::new(call.name).with_arguments(args);
+                    rmcp::model::CallToolRequestParams::new(call.name).with_arguments(args_map);
                 match peer.call_tool(params).await {
                     Ok(result) => make_mcp_success_result(&tool_call_id, &task_id, result),
                     Err(e) => make_mcp_error_result(&tool_call_id, &task_id, e.to_string()),
@@ -141,7 +139,7 @@ fn build_peer_lookup(manager: &TemplatableMCPServerManager) -> PeerLookup {
         .get_active_templatable_servers()
         .iter()
         .map(|(uuid, info)| {
-            let tools: Vec<String> = info.tools().iter().map(|t| t.name.clone()).collect();
+            let tools: Vec<String> = info.tools().iter().map(|t| t.name.to_string()).collect();
             (*uuid, tools)
         })
         .collect();

@@ -66,6 +66,7 @@ mod projects;
 mod prompt;
 mod quit_warning;
 mod referral_theme_status;
+mod remote_server;
 mod resource_limits;
 mod reward_view;
 mod safe_triangle;
@@ -651,6 +652,12 @@ pub fn run() -> Result<()> {
                 )
                 .map_err(|err| anyhow!(err.to_string()))?;
                 return Ok(());
+            }
+            warp_cli::Command::Worker(warp_cli::WorkerCommand::RemoteServerProxy(_)) => {
+                anyhow::bail!("remote-server-proxy is not supported in Drive");
+            }
+            warp_cli::Command::Worker(warp_cli::WorkerCommand::RemoteServerDaemon(_)) => {
+                anyhow::bail!("remote-server-daemon is not supported in Drive");
             }
             #[cfg(not(any(
                 feature = "local_tty",
@@ -1833,9 +1840,8 @@ pub(crate) fn initialize_app(
     ctx.add_singleton_model(TerminalKeybindings::new);
     ctx.add_singleton_model(|_| ActiveSession::default());
     ctx.add_singleton_model(|ctx| {
-        Listener::new(
+        Listener::new_with_client(
             server_api_provider.as_ref(ctx).get_cloud_objects_client(),
-            ctx,
         )
     });
 

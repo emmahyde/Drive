@@ -117,11 +117,11 @@ use crate::ai::agent::conversation::{
     ServerAIConversationMetadata,
 };
 pub use crate::ai::agent::UserQueryMode;
-use crate::ai::ambient_agents::AmbientAgentTaskId;
 // Re-export ambient agent types for backwards compatibility
 pub use crate::ai::ambient_agents::{
     task::{AttachmentInput, TaskAttachment},
-    AgentConfigSnapshot, AgentSource, AmbientAgentTask, AmbientAgentTaskState, TaskStatusMessage,
+    AgentConfigSnapshot, AgentSource, AmbientAgentTask, AmbientAgentTaskId,
+    AmbientAgentTaskState, TaskStatusMessage,
 };
 use crate::ai::artifacts::Artifact;
 use crate::ai::generate_code_review_content::api::{

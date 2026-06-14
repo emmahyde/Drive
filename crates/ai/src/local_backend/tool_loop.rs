@@ -83,7 +83,7 @@ pub async fn run_tool_loop<B, D>(
     mut cancellation_rx: futures::channel::oneshot::Receiver<()>,
 ) -> impl futures::Stream<Item = Result<ResponseEvent, anyhow::Error>>
 where
-    B: LocalProviderBackend,
+    B: LocalProviderBackend + ?Sized,
     D: ToolDispatcher,
 {
     use futures::channel::mpsc;

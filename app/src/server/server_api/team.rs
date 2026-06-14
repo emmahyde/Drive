@@ -358,7 +358,7 @@ impl TeamClient for ServerApi {
     ) -> Result<WorkspacesMetadataWithPricing> {
         let variables = RemoveUserFromTeamVariables {
             input: RemoveUserFromTeamInput {
-                user_uid: user_uid.into(),
+                user_uid: cynic::Id::new(user_uid.to_string()),
                 team_uid: team_uid.into(),
                 entrypoint: entrypoint.into(),
             },

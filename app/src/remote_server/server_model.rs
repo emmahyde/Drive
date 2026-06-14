@@ -1445,9 +1445,9 @@ impl ServerModel {
     /// Extracted so unit tests can call it without a `ModelContext`.
     fn apply_initialize_auth(&mut self, msg: &Initialize) {
         self.auth_state.apply_remote_server_auth_context(
-            msg.auth_token.clone(),
-            msg.user_id.clone(),
-            msg.user_email.clone(),
+            Some(msg.auth_token.clone()),
+            Some(msg.user_id.clone()),
+            Some(msg.user_email.clone()),
         );
     }
 

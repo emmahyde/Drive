@@ -189,7 +189,7 @@ impl AIClient for LocalAIClient {
     async fn update_agent_task(
         &self,
         _task_id: AmbientAgentTaskId,
-        _task_state: Option<crate::ai::ambient_agents::AmbientAgentTaskState>,
+        _task_state: Option<warp_graphql::ai::AgentTaskState>,
         _session_id: Option<session_sharing_protocol::common::SessionId>,
         _conversation_id: Option<String>,
         _status_message: Option<TaskStatusUpdate>,

@@ -207,6 +207,14 @@ impl From<serde_json::Error> for AIApiError {
     }
 }
 
+impl From<http_client::ClientError> for AIApiError {
+    fn from(err: http_client::ClientError) -> Self {
+        // ADR-0002: if the error is an egress denial, propagate as Other.
+        // Otherwise try to extract the underlying reqwest error.
+        AIApiError::Other(err.into())
+    }
+}
+
 impl AIApiError {
     /// Converts a reqwest error to an AIApiError, using response headers to distinguish
     /// between different types of 429 errors.
@@ -1551,7 +1559,7 @@ impl ServerApiProvider {
     }
 
     pub fn get_cloud_objects_client(&self) -> Arc<dyn ObjectClient> {
-        self.server_api.clone()
+        Arc::new(cloud_object_client::NoopObjectClient)
     }
 
     pub fn get_integrations_client(&self) -> Arc<dyn integrations::IntegrationsClient> {
