@@ -3,6 +3,7 @@ pub mod auth;
 mod base_client;
 pub mod harness_support;
 pub mod integrations;
+pub mod noop_clients;
 pub mod object;
 pub(crate) mod presigned_upload;
 pub mod team;
@@ -1433,6 +1434,9 @@ impl ServerApi {
 pub struct ServerApiProvider {
     server_api: Arc<ServerApi>,
     auth_client: Arc<dyn AuthClient>,
+    /// Shared HTTP client, held directly so HTTP access does not route through
+    /// the (being-retired) cloud `ServerApi`. See ADR-0002 (zero-egress).
+    http_client: Arc<http_client::Client>,
 }
 
 impl ServerApiProvider {
@@ -1491,9 +1495,11 @@ impl ServerApiProvider {
             server_api.clone(),
             server_api.auth_session.clone(),
         ));
+        let http_client = server_api.client.clone();
         Self {
             server_api,
             auth_client,
+            http_client,
         }
     }
 
@@ -1518,9 +1524,11 @@ impl ServerApiProvider {
             server_api.clone(),
             server_api.auth_session.clone(),
         ));
+        let http_client = server_api.client.clone();
         Self {
             server_api,
             auth_client,
+            http_client,
         }
     }
 
@@ -1535,11 +1543,13 @@ impl ServerApiProvider {
     }
 
     pub fn get_workspace_client(&self) -> Arc<dyn WorkspaceClient> {
-        self.server_api.clone()
+        // U4: cloud workspace ops are unavailable in the local-only build.
+        Arc::new(noop_clients::NoopWorkspaceClient)
     }
 
     pub fn get_team_client(&self) -> Arc<dyn TeamClient> {
-        self.server_api.clone()
+        // U4: cloud team ops are unavailable in the local-only build.
+        Arc::new(noop_clients::NoopTeamClient)
     }
 
     pub fn get_ai_client(&self) -> Arc<dyn AIClient> {
@@ -1553,18 +1563,23 @@ impl ServerApiProvider {
     }
 
     pub fn get_integrations_client(&self) -> Arc<dyn integrations::IntegrationsClient> {
-        self.server_api.clone()
+        // U4: cloud integrations are unavailable in the local-only build.
+        Arc::new(noop_clients::NoopIntegrationsClient)
     }
 
     /// Returns the shared HTTP client. This client is wired into network logging
     /// and includes standard Warp request headers.
     pub fn get_http_client(&self) -> Arc<http_client::Client> {
-        self.server_api.client.clone()
+        self.http_client.clone()
     }
 
     #[cfg_attr(target_family = "wasm", expect(dead_code))]
     pub fn get_harness_support_client(&self) -> Arc<dyn harness_support::HarnessSupportClient> {
-        self.server_api.clone()
+        // U4: harness support is local-only; the Noop impl still owns the shared
+        // HTTP client for its `http_client()` accessor.
+        Arc::new(noop_clients::NoopHarnessSupportClient {
+            client: self.http_client.clone(),
+        })
     }
 }
 
