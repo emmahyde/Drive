@@ -1543,7 +1543,9 @@ impl ServerApiProvider {
     }
 
     pub fn get_ai_client(&self) -> Arc<dyn AIClient> {
-        self.server_api.clone()
+        // U3: AI requests route to the local BYOK client, not the cloud ServerApi.
+        // LocalAIClient is a stateless stub, so constructing per call is cheap.
+        ::ai::local_client::LocalAIClient::new()
     }
 
     pub fn get_cloud_objects_client(&self) -> Arc<dyn ObjectClient> {

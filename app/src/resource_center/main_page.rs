@@ -6,7 +6,7 @@ use warpui::elements::{
 };
 use warpui::platform::Cursor;
 use warpui::presenter::ChildView;
-use warpui::ui_components::components::{UiComponentStyles};
+use warpui::ui_components::components::{UiComponent, UiComponentStyles};
 use warpui::{
     AppContext, Entity, EntityId, ModelHandle, SingletonEntity, TypedActionView, View, ViewContext,
     ViewHandle, WindowId,
