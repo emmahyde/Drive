@@ -814,6 +814,10 @@ impl CodebaseIndexManager {
         self.indexing_enabled
     }
 
+    pub fn store_client(&self) -> Arc<dyn StoreClient> {
+        self.store_client.clone()
+    }
+
     pub fn start_persisted_index_restore(&mut self, ctx: &mut ModelContext<Self>) {
         if !self.is_indexing_enabled() {
             return;
