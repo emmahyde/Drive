@@ -25,7 +25,7 @@ impl Default for ServerVoiceTranscriber {
 impl Transcriber for ServerVoiceTranscriber {
     async fn transcribe(&self, _wav_base64: String) -> Result<String, TranscribeError> {
         Err(TranscribeError::Other(
-            "Voice transcription requires a cloud connection (zero-egress mode)".into(),
+            anyhow::anyhow!("Voice transcription requires a cloud connection (zero-egress mode)"),
         ))
     }
 }

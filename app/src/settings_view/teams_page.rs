@@ -1820,11 +1820,7 @@ impl TeamsWidget {
         team_metadata: &Team,
         pricing_info_model: &PricingInfoModel,
     ) -> Option<(f64, f64)> {
-        let stripe_subscription_plan = (&team_metadata.billing_metadata).try_into().ok()?;
-        let plan_pricing = pricing_info_model.plan_pricing(&stripe_subscription_plan)?;
-        let monthly_cost = plan_pricing.monthly_plan_price_per_month_usd_cents as f64 / 100.;
-        let yearly_cost = plan_pricing.yearly_plan_price_per_month_usd_cents as f64 * 12. / 100.;
-        Some((monthly_cost, yearly_cost))
+        None
     }
 
     fn grow_team_warning(team: &Team) -> Option<GrowTeamWarning> {

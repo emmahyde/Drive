@@ -2714,6 +2714,25 @@ impl From<warp_graphql::queries::get_feature_model_choices::RoutingHostConfig>
     }
 }
 
+impl From<warp_graphql::workspace::LlmModelHost> for LLMModelHost {
+    fn from(value: warp_graphql::workspace::LlmModelHost) -> Self {
+        match value {
+            warp_graphql::workspace::LlmModelHost::DirectApi => LLMModelHost::DirectApi,
+            warp_graphql::workspace::LlmModelHost::AwsBedrock => LLMModelHost::AwsBedrock,
+            warp_graphql::workspace::LlmModelHost::CustomEndpoint => LLMModelHost::CustomEndpoint,
+            warp_graphql::workspace::LlmModelHost::Other(value) => {
+                report_error!(
+                    anyhow!(
+                        "Unknown LlmModelHost '{value}'. Make sure to update client GraphQL types!"
+                    ),
+                    warp_core::errors::ReportErrorLogMode::OncePerRun
+                );
+                LLMModelHost::Unknown
+            }
+        }
+    }
+}
+
 impl From<warp_graphql::workspace::RoutingHostConfig> for RoutingHostConfig {
     fn from(value: warp_graphql::workspace::RoutingHostConfig) -> Self {
         Self {

@@ -22,7 +22,6 @@ use crate::cloud_object::{CloudObject, CloudObjectLookup as _, Owner};
 use crate::server::cloud_objects::update_manager::UpdateManager;
 use crate::server::ids::{ServerId, SyncId};
 use crate::server::server_api::ai::AIClient;
-use crate::server::server_api::ServerApiProvider;
 use crate::workspaces::update_manager::TeamUpdateManager;
 use crate::workspaces::user_workspaces::UserWorkspaces;
 
@@ -65,15 +64,14 @@ pub(super) fn parse_ambient_task_id(
 }
 
 pub(super) fn set_ambient_task_context_from_run_id(
-    ctx: &AppContext,
+    _ctx: &AppContext,
     run_id: &str,
 ) -> anyhow::Result<AmbientAgentTaskId> {
-    let task_id = parse_ambient_task_id(run_id, "Invalid run ID")?;
-    ServerApiProvider::handle(ctx)
-        .as_ref(ctx)
-        .get()
-        .set_ambient_agent_task_id(Some(task_id));
-    Ok(task_id)
+    // Drive: LocalAIClient stubs all ambient-agent server calls, so registering
+    // the task ID on the provider has no effect. Parse and return it so callers
+    // that pass it directly to LocalAIClient methods (e.g. harness ping) still
+    // receive a valid value to forward.
+    parse_ambient_task_id(run_id, "Invalid run ID")
 }
 
 /// Resolve the owner of a new cloud object. This resolution is based on the CLI `--team` and `--personal` flags.

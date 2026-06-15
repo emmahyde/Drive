@@ -508,12 +508,6 @@ impl AccountWidget {
                             .finish(),
                     );
                 } else {
-                    if team.has_billing_history {
-                        let team_uid = team.uid;
-                        plan_info.add_child(
-                            appearance
-                    }
-
                     // If the team is upgradeable to self-serve tier, show them the upgrade link.
                     if team.billing_metadata.can_upgrade_to_higher_tier_plan() {
                         let description = match team.billing_metadata.customer_type {
