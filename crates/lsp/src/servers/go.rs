@@ -97,10 +97,18 @@ impl LanguageServerCandidate for GoPlsCandidate {
         _metadata: LanguageServerMetadata,
         _executor: &CommandBuilder,
     ) -> anyhow::Result<()> {
-        todo!()
+        // Drive: automatic language-server installation is disabled in the
+        // zero-egress fork. Surface an actionable error instead of crashing.
+        anyhow::bail!(
+            "Automatic language-server installation is not supported in Drive; \
+             install gopls via `go install golang.org/x/tools/gopls@latest`"
+        )
     }
 
     async fn fetch_latest_server_metadata(&self) -> anyhow::Result<LanguageServerMetadata> {
-        todo!()
+        anyhow::bail!(
+            "Fetching language-server metadata is not supported in Drive; \
+             install gopls via `go install golang.org/x/tools/gopls@latest`"
+        )
     }
 }

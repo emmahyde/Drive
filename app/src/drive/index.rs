@@ -3478,7 +3478,10 @@ impl DriveIndex {
                 }
             }
             DriveObjectType::MCPServer => {
-                todo!()
+                // Drive: there is no `CreateMCPServer` DriveIndexEvent to emit, so
+                // creating an "MCP server" object is a no-op; the naming dialog still
+                // closes below. Warn so the dead affordance is observable in logs.
+                log::warn!("Drive: creating an MCP server object is not supported; ignoring");
             }
             DriveObjectType::AIFactCollection | DriveObjectType::MCPServerCollection => {}
         }

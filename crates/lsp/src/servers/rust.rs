@@ -187,10 +187,19 @@ impl LanguageServerCandidate for RustAnalyzerCandidate {
         _metadata: LanguageServerMetadata,
         _executor: &CommandBuilder,
     ) -> anyhow::Result<()> {
-        todo!()
+        // Drive: automatic language-server installation is disabled in the
+        // zero-egress fork. Surface an actionable error instead of crashing.
+        anyhow::bail!(
+            "Automatic language-server installation is not supported in Drive; \
+             install rust-analyzer via rustup (`rustup component add rust-analyzer`) \
+             or your system package manager"
+        )
     }
 
     async fn fetch_latest_server_metadata(&self) -> anyhow::Result<LanguageServerMetadata> {
-        todo!()
+        anyhow::bail!(
+            "Fetching language-server metadata is not supported in Drive; \
+             install rust-analyzer via rustup or your system package manager"
+        )
     }
 }

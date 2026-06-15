@@ -1872,9 +1872,11 @@ fn maybe_render_edit_document(
 ) -> Option<Box<dyn Element>> {
     let status = props.action_model.as_ref(app).get_action_status(id);
 
-    // Document operations are always auto-executed for now
+    // Document operations are always auto-executed for now. Drive: granular
+    // AI-document permissions are not implemented, so a blocked status renders
+    // nothing rather than crashing the block view.
     if status.as_ref().is_some_and(|status| status.is_blocked()) {
-        todo!("Implement granular permissions for AI documents.");
+        return None;
     }
 
     let agent_action_results = props
@@ -1909,9 +1911,11 @@ fn maybe_render_create_document(
 ) -> Option<Box<dyn Element>> {
     let status = props.action_model.as_ref(app).get_action_status(id);
 
-    // Document operations are always auto-executed for now
+    // Document operations are always auto-executed for now. Drive: granular
+    // AI-document permissions are not implemented, so a blocked status renders
+    // nothing rather than crashing the block view.
     if status.as_ref().is_some_and(|status| status.is_blocked()) {
-        todo!("Implement granular permissions for AI documents.");
+        return None;
     }
 
     let agent_action_results = props

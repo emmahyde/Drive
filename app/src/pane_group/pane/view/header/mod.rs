@@ -269,13 +269,18 @@ impl<P: BackingView> PaneHeader<P> {
         // Convert the menu items to be [`PaneHeaderAction`]s.
         self.overflow_menu.update(ctx, |menu, ctx| {
             menu.set_items(
-                items.into_iter().map(|item| match item {
-                    MenuItem::Separator => MenuItem::Separator,
+                // Drive: Submenu/Header items are unsupported in the pane header overflow
+                // menu. Previously these variants panicked; filter them out instead so an
+                // unexpected item degrades gracefully rather than crashing the pane header.
+                items.into_iter().filter_map(|item| match item {
+                    MenuItem::Separator => Some(MenuItem::Separator),
                     MenuItem::Item(item) => {
                         let on_select_action = item
                             .on_select_action()
                             .map(|a| PaneHeaderAction::OverflowMenuAction(a.to_owned()));
-                        MenuItem::Item(item.with_different_on_select_action_type(on_select_action))
+                        Some(MenuItem::Item(
+                            item.with_different_on_select_action_type(on_select_action),
+                        ))
                     }
                     MenuItem::ItemsRow { items } => {
                         let items = items
@@ -287,17 +292,19 @@ impl<P: BackingView> PaneHeader<P> {
                                 item.with_different_on_select_action_type(on_select_action)
                             })
                             .collect();
-                        MenuItem::ItemsRow { items }
+                        Some(MenuItem::ItemsRow { items })
                     }
                     MenuItem::Submenu { fields, .. } => {
-                        panic!(
+                        log::warn!(
                             "Submenus are not supported in the pane header overflow menu: {fields:?}"
                         );
+                        None
                     }
                     MenuItem::Header { fields, .. } => {
-                        panic!(
+                        log::warn!(
                             "Headers are not supported in the pane header overflow menu: {fields:?}"
                         );
+                        None
                     }
                 }),
                 ctx,

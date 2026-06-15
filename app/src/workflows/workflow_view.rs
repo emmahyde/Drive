@@ -920,11 +920,15 @@ impl WorkflowView {
         CloudViewModel::as_ref(app).object_editability(&self.workflow_id.uid(), app)
     }
 
-    pub fn pane_configuration(&self) -> &ModelHandle<PaneConfiguration> {
+    pub fn pane_configuration(&self) -> Option<&ModelHandle<PaneConfiguration>> {
         match &self.container_configuration {
-            ContainerConfiguration::Pane(pane_config) => pane_config,
+            ContainerConfiguration::Pane(pane_config) => Some(pane_config),
             ContainerConfiguration::SuggestionDialog => {
-                panic!("No pane configuration for suggestion dialog");
+                // Drive: a suggestion dialog has no pane configuration. Previously this
+                // panicked; return None so callers degrade gracefully (e.g. skip the
+                // header) instead of crashing the workflow view.
+                log::warn!("WorkflowView::pane_configuration called in suggestion-dialog mode");
+                None
             }
         }
     }
@@ -3255,8 +3259,11 @@ impl BackingView for WorkflowView {
         _ctx: &view::HeaderRenderContext<'_>,
         app: &AppContext,
     ) -> view::HeaderContent {
-        let mut content =
-            view::HeaderContent::simple(self.pane_configuration().as_ref(app).title());
+        let title = self
+            .pane_configuration()
+            .map(|config| config.as_ref(app).title().to_owned())
+            .unwrap_or_default();
+        let mut content = view::HeaderContent::simple(title);
         if let view::HeaderContent::Standard(header) = &mut content {
             header.options.always_show_icons = true;
         }

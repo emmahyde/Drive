@@ -258,8 +258,11 @@ impl From<ObjectType> for warp_graphql::object::ObjectType {
             ObjectType::GenericStringObject(GenericStringObjectFormat::Json(
                 JsonObjectType::EnvVarCollection,
             )) => warp_graphql::object::ObjectType::GenericStringObject,
-            ObjectType::GenericStringObject(gso) => {
-                todo!("Moving is not implemented for {:?}", gso);
+            ObjectType::GenericStringObject(_gso) => {
+                // Drive: other generic-string-object subtypes have no distinct
+                // server-side type; fall back to the generic representation rather
+                // than panicking on an unsupported drag-drop move.
+                warp_graphql::object::ObjectType::GenericStringObject
             }
         }
     }
