@@ -1304,6 +1304,25 @@ pub(crate) fn initialize_app(
         )
     });
 
+    // Drive: the SPEC §5.9.2 remote-server strip dropped the init that registered
+    // these two singletons, but ~70 call sites still read them via ::handle/::as_ref
+    // (code settings view, repo detection, code buffers, path resolution, agent
+    // context). Without registration the app panics at workspace construction
+    // (`CodeSettingsPageView::new` → RemoteCodebaseIndexModel) and again on normal
+    // terminal use (repo detection → RemoteServerManager). Registering them here is
+    // zero-egress: `RemoteServerManager::new` only builds empty maps (no network) and
+    // the index model only subscribes — neither connects until the user explicitly
+    // opens an SSH remote, and remote-server auth-token rotation stays stubbed
+    // (see `remote_server::wire_auth_token_rotation`). Order matters: the index model
+    // subscribes to RemoteServerManager and UserWorkspaces, so both must exist first.
+    #[cfg(not(target_family = "wasm"))]
+    {
+        ctx.add_singleton_model(crate::remote_server::manager::RemoteServerManager::new);
+        ctx.add_singleton_model(
+            crate::remote_server::codebase_index_model::RemoteCodebaseIndexModel::new,
+        );
+    }
+
     // Initialize ApiKeyManager after UserWorkspaces so it can subscribe to workspace/settings changes
     ctx.add_singleton_model(|ctx| {
         #[cfg_attr(target_family = "wasm", allow(unused_mut))]
