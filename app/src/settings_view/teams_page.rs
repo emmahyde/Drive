@@ -1817,8 +1817,8 @@ impl TeamsWidget {
     /// Returns None if pricing info is unavailable or the plan doesn't support per-seat pricing.
     fn get_per_seat_costs(
         &self,
-        team_metadata: &Team,
-        pricing_info_model: &PricingInfoModel,
+        _team_metadata: &Team,
+        _pricing_info_model: &PricingInfoModel,
     ) -> Option<(f64, f64)> {
         None
     }
@@ -3264,7 +3264,7 @@ impl TeamsWidget {
     fn render_delete_disabled_help_text(
         &self,
         delete_disabled_reason: TeamDeleteDisabledReason,
-        team_uid: ServerId,
+        _team_uid: ServerId,
         appearance: &Appearance,
     ) -> Box<dyn Element> {
         let description = self.render_sub_text(
@@ -3273,7 +3273,7 @@ impl TeamsWidget {
             None,
         );
 
-        let mut children = vec![description];
+        let children = vec![description];
 
         Flex::column().with_children(children).finish()
     }

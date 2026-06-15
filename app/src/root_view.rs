@@ -1812,7 +1812,7 @@ impl RootView {
     fn polling_update_check_complete(
         &mut self,
         result: &Result<UpdateReady>,
-        ctx: &mut ViewContext<Self>,
+        _ctx: &mut ViewContext<Self>,
     ) {
         if let Ok(UpdateReady::Yes {
             ref new_version, ..

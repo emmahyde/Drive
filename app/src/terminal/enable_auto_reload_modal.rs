@@ -1,13 +1,11 @@
-use std::sync::Arc;
 
-use enclose::enclose;
 use itertools::Itertools as _;
 use markdown_parser::{FormattedText, FormattedTextFragment, FormattedTextLine};
 use warp_core::ui::appearance::Appearance;
 use warp_graphql::billing::AddonCreditsOption;
 use warpui::elements::{
-    Border, ChildView, Container, CrossAxisAlignment, Empty, Flex, HighlightedHyperlink,
-    MainAxisAlignment, MainAxisSize, MouseStateHandle, ParentElement, Text,
+    Border, ChildView, Container, Empty, Flex, HighlightedHyperlink,
+    MainAxisAlignment, MainAxisSize, MouseStateHandle, ParentElement,
 };
 use warpui::fonts::Weight;
 use warpui::ui_components::button::ButtonVariant;

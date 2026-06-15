@@ -28000,8 +28000,8 @@ impl Drop for TerminalView {
                     "Session abandoned before bootstrap for shell {pending_shell:?} on ssh {has_pending_ssh_session}"
                 );
 
-                let was_ever_visible = self.was_ever_visible;
-                let duration_since_start =
+                let _was_ever_visible = self.was_ever_visible;
+                let _duration_since_start =
                     self.bootstrap_start.unwrap_or_else(Instant::now).elapsed();
                 // zero-egress: telemetry disabled
             }

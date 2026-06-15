@@ -2,9 +2,8 @@ use std::collections::HashSet;
 
 use comfy_table::Cell;
 use inquire::error::InquireError;
-use inquire::{Confirm, Select};
+use inquire::Confirm;
 use serde::Serialize;
-use warp_cli::agent::OutputFormat;
 use warp_cli::environment::{EnvironmentCommand, ImageCommand};
 use warp_cli::scope::ObjectScope;
 use warp_cli::GlobalOptions;

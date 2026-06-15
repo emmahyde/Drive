@@ -1,7 +1,6 @@
-use pathfinder_geometry::vector::vec2f;
 use warpui::elements::{
     Align, ClippedScrollStateHandle, ClippedScrollable, Container, Element, Empty, Fill, Flex,
-    Hoverable, Icon, MainAxisAlignment, MainAxisSize, MouseStateHandle, ParentElement, Radius,
+    Hoverable, MainAxisSize, MouseStateHandle, ParentElement,
     Shrinkable,
 };
 use warpui::platform::Cursor;
@@ -23,7 +22,6 @@ use super::{
     FeatureSectionData, FeatureSectionView, Section, TipsCompleted,
 };
 use crate::appearance::Appearance;
-use crate::auth::AuthStateProvider;
 use crate::changelog_model::ChangelogModel;
 use crate::channel::ChannelState;
 use crate::features::FeatureFlag;

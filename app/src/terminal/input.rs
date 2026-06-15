@@ -13232,7 +13232,7 @@ impl Input {
         };
         let context = WarpAiExecutionContext::new(&session);
 
-        let request = PredictAMQueriesRequest {
+        let _request = PredictAMQueriesRequest {
             context_messages: vec![json_message.to_string()],
             partial_query: am_query_input_buffer.clone(),
             system_context: context.to_json_string(),

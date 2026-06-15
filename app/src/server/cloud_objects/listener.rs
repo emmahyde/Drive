@@ -34,5 +34,3 @@ impl Entity for Listener {
 
 impl SingletonEntity for Listener {}
 
-/// Re-export ObjectUpdateMessage from cloud_object_client so existing imports resolve.
-pub use cloud_object_client::ObjectUpdateMessage;
