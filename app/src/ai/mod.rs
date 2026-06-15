@@ -69,4 +69,17 @@ pub fn init(app: &mut AppContext) {
     ai_document_view::init(app);
     conversation_details_panel::init(app);
     agent_management::init(app);
+
+    // Drive: the SPEC §5.9.x strip dropped these six inline-action `init` calls,
+    // leaving every agent inline-action view with dead keyboard shortcuts
+    // (esc/ctrl-c/enter/arrows). Each `init` only registers fixed key bindings for
+    // its view; restoring them re-enables keyboard control of the summarization-cancel
+    // dialog, ask-user-question card, code-diff accept/reject, requested-command
+    // approve/deny, run-agents (subagent) card, and the agent toolbar editor.
+    blocklist::summarization_cancel_dialog::init(app);
+    blocklist::inline_action::ask_user_question_view::init(app);
+    blocklist::inline_action::code_diff_view::init(app);
+    blocklist::inline_action::requested_command::init(app);
+    blocklist::inline_action::run_agents_card_view::init(app);
+    blocklist::agent_view::agent_input_footer::editor::init(app);
 }
