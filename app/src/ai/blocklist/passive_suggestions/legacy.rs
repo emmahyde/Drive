@@ -4,7 +4,6 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
-use chrono::Utc;
 #[cfg(not(target_family = "wasm"))]
 use command::r#async::Command;
 use parking_lot::FairMutex;
@@ -29,7 +28,6 @@ use crate::ai::predict::generate_am_query_suggestions::{
 use crate::ai_assistant::execution_context::WarpAiExecutionContext;
 use crate::network::NetworkStatus;
 use crate::report_error;
-use crate::server::server_api::ServerApiProvider;
 use crate::server::telemetry::PromptSuggestionFallbackReason;
 use crate::settings::AISettings;
 use crate::terminal::event::{BlockType, UserBlockCompleted};
@@ -252,7 +250,6 @@ impl PassiveSuggestionsModel {
     ) {
         let block_id = block_completed.serialized_block.id.clone();
         let command = block_completed.command.clone();
-        let start_ts_ms = Utc::now().timestamp_millis();
 
         if let Some(suggestion) = fetch_static_prompt_suggestion(&block_completed) {
             ctx.emit(PassiveSuggestionsEvent::PromptSuggestionsGenerated {
@@ -280,33 +277,8 @@ impl PassiveSuggestionsModel {
             return;
         };
 
-        let server_api = ServerApiProvider::handle(ctx).as_ref(ctx).get();
-        let request_future =
-            async move { server_api.generate_am_query_suggestions(&request).await };
-
-        self.prompt_suggestions_future_handle =
-            Some(ctx.spawn(request_future, move |me, result, ctx| {
-                me.prompt_suggestions_future_handle = None;
-                let end_ts_ms = Utc::now().timestamp_millis();
-                let request_duration_ms = end_ts_ms.saturating_sub(start_ts_ms) as u64;
-                let prompt_suggestion = match result {
-                    Ok(response) => map_prompt_suggestions_response(response),
-                    Err(err) => {
-                        report_error!(
-                            anyhow::Error::new(err).context("Failed to fetch prompt suggestions")
-                        );
-                        AgentModePromptSuggestion::Error
-                    }
-                };
-
-                ctx.emit(PassiveSuggestionsEvent::PromptSuggestionsGenerated {
-                    prompt_suggestion: prompt_suggestion.clone(),
-                    block_id: block_id.clone(),
-                    command,
-                    request_duration_ms,
-                });
-                me.maybe_generate_passive_code_diff(prompt_suggestion, block_id, ctx);
-            }));
+        // Cloud AM query suggestions are unavailable in zero-egress mode.
+        let _ = request;
     }
 
     fn generate_unit_test_suggestion(

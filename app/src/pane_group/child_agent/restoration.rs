@@ -183,7 +183,7 @@ impl PaneGroup {
         if child_conversation.is_viewing_shared_session() {
             let resources = TerminalViewResources {
                 tips_completed: self.tips_completed.clone(),
-                server_api: self.server_api.clone(),
+                http_client: self.http_client.clone(),
                 model_event_sender: self.model_event_sender.clone(),
             };
             let view_size = Self::estimated_view_bounds(ctx).size();
@@ -342,7 +342,7 @@ impl PaneGroup {
 
         let resources = TerminalViewResources {
             tips_completed: self.tips_completed.clone(),
-            server_api: self.server_api.clone(),
+            http_client: self.http_client.clone(),
             model_event_sender: self.model_event_sender.clone(),
         };
         let view_size = Self::estimated_view_bounds(ctx).size();

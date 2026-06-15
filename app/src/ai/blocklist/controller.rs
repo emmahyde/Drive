@@ -1648,14 +1648,17 @@ impl BlocklistAIController {
         };
         let trigger_for_callback = trigger.clone();
 
-        let server_api = ServerApiProvider::as_ref(ctx).get();
+        let provider = ServerApiProvider::as_ref(ctx);
+        let ai_client = provider.get_ai_client().clone();
+        let harness_client = provider.get_harness_support_client();
         let handle = ctx.spawn(
             async move {
                 log::info!(
                     "Preparing dormant Claude wake command: conversation_id={conversation_id:?} task_id={task_id:?}"
                 );
                 ClaudeHarness::wake_dormant_session(
-                    server_api.clone(),
+                    ai_client,
+                    harness_client,
                     conversation,
                     parent_conversation,
                     working_dir,
@@ -2839,7 +2842,6 @@ impl BlocklistAIController {
                     request_usage_model.refresh_request_usage_async(ctx);
                 });
 
-                self.maybe_refresh_ai_overages(ctx);
             }
         }
     }
@@ -2862,10 +2864,6 @@ impl BlocklistAIController {
         });
     }
 
-    /// Checks if we should refresh AI overage information after an AI request completes.
-    /// This is used to ensure the UI matches the state of the workspace,
-    /// especially because overages are not real-time communicated to clients.
-    fn maybe_refresh_ai_overages(&mut self, _ctx: &mut ModelContext<Self>) {}
 
     pub(super) fn handle_response_stream_finished(
         &mut self,

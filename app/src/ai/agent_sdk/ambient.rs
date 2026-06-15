@@ -1,7 +1,7 @@
 //! Commands to interact with ambient agents on Warp's platform.
 use std::io::Write as _;
 use std::sync::Arc;
-use std::time::Duration;
+
 
 use anyhow::{anyhow, Context as _};
 use comfy_table::Cell;
@@ -18,7 +18,7 @@ use warp_cli::{GlobalOptions, SortOrderArg};
 use warp_core::channel::ChannelState;
 use warp_core::features::FeatureFlag;
 use warpui::platform::TerminationMode;
-use warpui::r#async::{Spawnable, Timer};
+use warpui::r#async::Spawnable;
 use warpui::{AppContext, ModelContext, SingletonEntity};
 
 use super::common::{parse_ambient_task_id, EnvironmentChoice, ResolveConfigurationError};
@@ -38,18 +38,18 @@ use crate::auth::AuthStateProvider;
 use crate::cloud_object::model::persistence::CloudModel;
 use crate::server::ids::{ServerId, SyncId};
 use crate::server::server_api::ai::{
-    AIClient, AgentMessageHeader, AgentRunEvent, AgentSource, ArtifactType, ExecutionLocation,
+    AIClient, AgentMessageHeader, AgentSource, ArtifactType, ExecutionLocation,
     ListAgentMessagesRequest, ReadAgentMessageResponse, RunSortBy, RunSortOrder,
     SendAgentMessageRequest, SendAgentMessageResponse, SpawnAgentRequest, TaskListFilter,
 };
-use crate::server::server_api::ServerApi;
+
 use crate::terminal::shared_session;
 use crate::util::time_format::format_approx_duration_from_now_utc;
 use crate::workspaces::user_workspaces::UserWorkspaces;
 use crate::ServerApiProvider;
 
 const MAX_LINE_WIDTH: usize = 90;
-const STREAM_RETRY_BACKOFF_STEPS: &[u64] = &[1, 2, 5, 10];
+
 
 /// Singleton model that runs async work for ambient agent CLI commands.
 struct AmbientAgentRunner;
@@ -650,7 +650,6 @@ impl AmbientAgentRunner {
     ) -> anyhow::Result<()> {
         let provider = ServerApiProvider::as_ref(ctx);
         let ai_client = provider.get_ai_client();
-        let server_api = provider.get();
         let scoped_task_id = task_id_for_message_send(&args.sender_run_id)?;
 
         let future = async move {
@@ -662,16 +661,7 @@ impl AmbientAgentRunner {
             };
             let log_context = SendAgentMessageLogContext::new(&request, scoped_task_id.as_ref());
             log_context.log_start();
-            let send_message = async move {
-                match scoped_task_id {
-                    Some(task_id) => {
-                        server_api
-                            .send_agent_message_for_task(&task_id, request)
-                            .await
-                    }
-                    None => ai_client.send_agent_message(request).await,
-                }
-            };
+            let send_message = async move { ai_client.send_agent_message(request).await };
             let response = match send_message.await {
                 Ok(response) => {
                     log_context.log_success(&response);
@@ -698,9 +688,7 @@ impl AmbientAgentRunner {
         output_format: OutputFormat,
         ctx: &mut ModelContext<Self>,
     ) -> anyhow::Result<()> {
-        let provider = ServerApiProvider::as_ref(ctx);
-        let ai_client = provider.get_ai_client();
-        let server_api = provider.get();
+        let ai_client = ServerApiProvider::as_ref(ctx).get_ai_client();
 
         let future = async move {
             let request = ListAgentMessagesRequest {
@@ -708,14 +696,7 @@ impl AmbientAgentRunner {
                 since: args.since,
                 limit: args.limit,
             };
-            let messages = match task_id_from_run_id(&args.run_id) {
-                Some(task_id) => {
-                    server_api
-                        .list_agent_messages_for_task(&task_id, &args.run_id, request)
-                        .await?
-                }
-                None => ai_client.list_agent_messages(&args.run_id, request).await?,
-            };
+            let messages = ai_client.list_agent_messages(&args.run_id, request).await?;
             super::output::print_list(messages, output_format);
             Ok(())
         };
@@ -726,16 +707,14 @@ impl AmbientAgentRunner {
 
     fn watch_messages(
         &self,
-        args: MessageWatchArgs,
+        _args: MessageWatchArgs,
         output_format: OutputFormat,
         ctx: &mut ModelContext<Self>,
     ) -> anyhow::Result<()> {
         ensure_stream_output_format(output_format)?;
-        let provider = ServerApiProvider::as_ref(ctx);
-        let server_api = provider.get();
-        let ai_client = provider.get_ai_client();
-
-        let future = async move { watch_messages_forever(server_api, ai_client, args).await };
+        let future = async move {
+            anyhow::bail!("Message watch requires a cloud connection (zero-egress mode)")
+        };
         self.spawn_command(future, ctx);
 
         Ok(())
@@ -747,20 +726,10 @@ impl AmbientAgentRunner {
         output_format: OutputFormat,
         ctx: &mut ModelContext<Self>,
     ) -> anyhow::Result<()> {
-        let provider = ServerApiProvider::as_ref(ctx);
-        let ai_client = provider.get_ai_client();
-        let server_api = provider.get();
-        let scoped_task_id = task_id_from_oz_run_id_env()?;
+        let ai_client = ServerApiProvider::as_ref(ctx).get_ai_client();
 
         let future = async move {
-            let message = match scoped_task_id {
-                Some(task_id) => {
-                    server_api
-                        .read_agent_message_for_task(&task_id, &args.message_id)
-                        .await?
-                }
-                None => ai_client.read_agent_message(&args.message_id).await?,
-            };
+            let message = ai_client.read_agent_message(&args.message_id).await?;
             print_read_message_response(&message, output_format)?;
             Ok(())
         };
@@ -775,20 +744,10 @@ impl AmbientAgentRunner {
         output_format: OutputFormat,
         ctx: &mut ModelContext<Self>,
     ) -> anyhow::Result<()> {
-        let provider = ServerApiProvider::as_ref(ctx);
-        let ai_client = provider.get_ai_client();
-        let server_api = provider.get();
-        let scoped_task_id = task_id_from_oz_run_id_env()?;
+        let ai_client = ServerApiProvider::as_ref(ctx).get_ai_client();
 
         let future = async move {
-            match scoped_task_id {
-                Some(task_id) => {
-                    server_api
-                        .mark_message_delivered_for_task(&task_id, &args.message_id)
-                        .await?
-                }
-                None => ai_client.mark_message_delivered(&args.message_id).await?,
-            }
+            ai_client.mark_message_delivered(&args.message_id).await?;
             print_mark_message_delivered_result(&args.message_id, output_format)?;
             Ok(())
         };
@@ -959,16 +918,6 @@ struct MessageDeliveredResult<'a> {
     delivered: bool,
 }
 
-#[derive(Serialize)]
-struct MessageWatchEvent {
-    sequence: i64,
-    message_id: String,
-    sender_run_id: String,
-    subject: String,
-    body: String,
-    occurred_at: String,
-}
-
 fn format_optional_timestamp(timestamp: Option<&str>) -> &str {
     timestamp.unwrap_or("-")
 }
@@ -981,20 +930,6 @@ fn ensure_stream_output_format(output_format: OutputFormat) -> anyhow::Result<()
     Err(anyhow!(
         "Streaming commands require `--output-format ndjson`"
     ))
-}
-
-fn stream_retry_backoff(failures: usize) -> Duration {
-    let index = failures
-        .saturating_sub(1)
-        .min(STREAM_RETRY_BACKOFF_STEPS.len() - 1);
-    Duration::from_secs(STREAM_RETRY_BACKOFF_STEPS[index])
-}
-
-fn write_stream_record<T: Serialize>(record: &T) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
-    super::output::write_json_line(record, &mut stdout)?;
-    stdout.flush().context("unable to flush stdout")?;
-    Ok(())
 }
 
 fn task_id_from_run_id(run_id: &str) -> Option<AmbientAgentTaskId> {
@@ -1078,145 +1013,6 @@ impl SendAgentMessageLogContext {
             self.subject,
             self.body_len
         );
-    }
-}
-
-async fn watch_messages_forever(
-    server_api: Arc<ServerApi>,
-    ai_client: Arc<dyn AIClient>,
-    args: MessageWatchArgs,
-) -> anyhow::Result<()> {
-    let run_id = args.run_id;
-    let watched_run_ids = vec![run_id.clone()];
-    let scoped_task_id = task_id_from_run_id(&run_id);
-    let mut last_seen_sequence = args.since_sequence;
-    let mut initial_connect = true;
-    let mut failures = 0usize;
-
-    loop {
-        let stream_result = match scoped_task_id.as_ref() {
-            Some(task_id) => {
-                server_api
-                    .stream_agent_events_for_task(task_id, &watched_run_ids, last_seen_sequence)
-                    .await
-            }
-            None => {
-                server_api
-                    .stream_agent_events(&watched_run_ids, last_seen_sequence)
-                    .await
-            }
-        };
-        let mut stream = match stream_result {
-            Ok(stream) => {
-                if !initial_connect {
-                    eprintln!(
-                        "Reconnected message watch for run {run_id} at sequence {last_seen_sequence}."
-                    );
-                }
-                initial_connect = false;
-                failures = 0;
-                stream
-            }
-            Err(err) => {
-                if initial_connect {
-                    return Err(err.context("Failed to open agent event stream"));
-                }
-
-                failures += 1;
-                let backoff = stream_retry_backoff(failures);
-                eprintln!(
-                    "Message watch reconnect failed: {err:#}. Retrying in {}s.",
-                    backoff.as_secs()
-                );
-                Timer::after(backoff).await;
-                continue;
-            }
-        };
-
-        loop {
-            match stream.next().await {
-                Some(Ok(reqwest_eventsource::Event::Open)) => {}
-                Some(Ok(reqwest_eventsource::Event::Message(message))) => {
-                    let event = match serde_json::from_str::<AgentRunEvent>(&message.data) {
-                        Ok(event) => event,
-                        Err(err) => {
-                            eprintln!("Skipping malformed agent event payload: {err}");
-                            continue;
-                        }
-                    };
-
-                    if event.sequence <= last_seen_sequence {
-                        continue;
-                    }
-
-                    if event.event_type != "new_message" || event.run_id != run_id {
-                        last_seen_sequence = event.sequence;
-                        continue;
-                    }
-
-                    let Some(message_id) = event.ref_id.clone() else {
-                        eprintln!(
-                            "Skipping new_message event without ref_id at sequence {}.",
-                            event.sequence
-                        );
-                        last_seen_sequence = event.sequence;
-                        continue;
-                    };
-                    let message_result = match scoped_task_id.as_ref() {
-                        Some(task_id) => {
-                            server_api
-                                .read_agent_message_for_task(task_id, &message_id)
-                                .await
-                        }
-                        None => ai_client.read_agent_message(&message_id).await,
-                    };
-                    let message = match message_result {
-                        Ok(message) => message,
-                        Err(err) => {
-                            failures += 1;
-                            let backoff = stream_retry_backoff(failures);
-                            eprintln!(
-                                "Failed to hydrate message {message_id}: {err:#}. Retrying in {}s.",
-                                backoff.as_secs()
-                            );
-                            Timer::after(backoff).await;
-                            break;
-                        }
-                    };
-
-                    let record = MessageWatchEvent {
-                        sequence: event.sequence,
-                        message_id: message.message_id,
-                        sender_run_id: message.sender_run_id,
-                        subject: message.subject,
-                        body: message.body,
-                        occurred_at: event.occurred_at,
-                    };
-                    write_stream_record(&record)?;
-                    last_seen_sequence = event.sequence;
-                }
-                Some(Err(err)) => {
-                    failures += 1;
-                    let backoff = stream_retry_backoff(failures);
-                    eprintln!(
-                        "Message watch disconnected: {err}. Retrying in {}s.",
-                        backoff.as_secs()
-                    );
-                    Timer::after(backoff).await;
-                    break;
-                }
-                None => {
-                    failures += 1;
-                    let backoff = stream_retry_backoff(failures);
-                    eprintln!(
-                        "Message watch stream closed. Reconnecting in {}s.",
-                        backoff.as_secs()
-                    );
-                    Timer::after(backoff).await;
-                    break;
-                }
-            }
-        }
     }
 }
 

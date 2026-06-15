@@ -13,11 +13,11 @@ fn initialize_app(app: &mut App) -> ModelHandle<AutoupdateState> {
     app.add_singleton_model(AppTelemetryContextProvider::new_context_provider);
     app.add_singleton_model(AuthManager::new_for_test);
 
-    let server_api = app.read_model(&server_api_provider, |server_api_provider, _| {
-        server_api_provider.get()
+    let http_client = app.read_model(&server_api_provider, |server_api_provider, _| {
+        server_api_provider.get_http_client()
     });
 
-    app.add_model(|_| AutoupdateState::new(server_api))
+    app.add_model(|_| AutoupdateState::new(http_client))
 }
 
 #[test]

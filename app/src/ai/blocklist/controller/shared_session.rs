@@ -733,7 +733,7 @@ impl BlocklistAIController {
         };
 
         let ai_client = ServerApiProvider::as_ref(ctx).get_ai_client();
-        let server_api = ServerApiProvider::as_ref(ctx).get();
+        let http_client = ServerApiProvider::as_ref(ctx).get_http_client();
         let attachment_ids: Vec<String> = file_downloads.iter().map(|(id, _)| id.clone()).collect();
 
         // Fetch presigned download URLs from the server, download files to disk,
@@ -769,7 +769,7 @@ impl BlocklistAIController {
                     let safe_name = sanitize_filename(file_name).to_string();
                     let dest = attachment_dir.join(format!("{attachment_id}_{safe_name}"));
 
-                    match download_file(server_api.http_client(), url, &dest).await {
+                    match download_file(&http_client, url, &dest).await {
                         Ok(_) => {
                             downloaded.push(DownloadedAttachment {
                                 file_id: attachment_id.clone(),

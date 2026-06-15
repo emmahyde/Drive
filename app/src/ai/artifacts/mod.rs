@@ -433,7 +433,7 @@ fn open_file_download_picker<V: warpui::View>(
             let Some(path) = path_opt else {
                 return;
             };
-            let server_api = ServerApiProvider::handle(ctx).as_ref(ctx).get();
+            let http_client = ServerApiProvider::handle(ctx).as_ref(ctx).get_http_client();
             let artifact = artifact.clone();
             let artifact_uid = artifact.artifact_uid().to_string();
             let path = PathBuf::from(path);
@@ -441,8 +441,7 @@ fn open_file_download_picker<V: warpui::View>(
             let artifact_for_download = artifact.clone();
             ctx.spawn(
                 async move {
-                    download_artifact_bytes(server_api.http_client(), &artifact_for_download, &path)
-                        .await
+                    download_artifact_bytes(&http_client, &artifact_for_download, &path).await
                 },
                 move |_me, result, ctx| match result {
                     Ok(()) => show_file_download_toast(

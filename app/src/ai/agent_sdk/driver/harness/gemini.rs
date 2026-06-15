@@ -25,8 +25,8 @@ use crate::ai::agent_sdk::setup_observability::{
 };
 use crate::ai::ambient_agents::task::HarnessModelConfig;
 use crate::ai::ambient_agents::AmbientAgentTaskId;
+use crate::server::server_api::ai::AIClient;
 use crate::server::server_api::harness_support::HarnessSupportClient;
-use crate::server::server_api::ServerApi;
 use crate::terminal::model::block::BlockId;
 use crate::terminal::CLIAgent;
 
@@ -60,7 +60,8 @@ impl ThirdPartyHarness for GeminiHarness {
         context: Option<&str>,
         working_dir: &Path,
         _task_id: Option<AmbientAgentTaskId>,
-        server_api: Arc<ServerApi>,
+        harness_support_client: Arc<dyn HarnessSupportClient>,
+        _ai_client: Arc<dyn AIClient>,
         terminal_driver: ModelHandle<TerminalDriver>,
         _resume: Option<ResumePayload>,
         _resolved_env_vars: &HashMap<OsString, OsString>,
@@ -84,7 +85,7 @@ impl ThirdPartyHarness for GeminiHarness {
             Some(ctx) if !ctx.is_empty() => format!("{ctx}\n\n{prompt}"),
             _ => prompt.to_string(),
         };
-        let client: Arc<dyn HarnessSupportClient> = server_api;
+        let client = harness_support_client;
         Ok(Box::new(GeminiHarnessRunner::new(
             self.cli_agent().command_prefix(),
             &effective_prompt,

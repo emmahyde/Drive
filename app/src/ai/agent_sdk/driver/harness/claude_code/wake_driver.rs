@@ -22,8 +22,7 @@ use crate::ai::agent::conversation::{AIConversation, ConversationStatus};
 use crate::ai::agent_events::{AgentMessageEventMetadata, MessageHydrator};
 use crate::ai::ambient_agents::{AmbientAgentTaskId, AmbientAgentTaskState};
 use crate::server::server_api::ai::AIClient;
-use crate::server::server_api::harness_support::ResolvePromptRequest;
-use crate::server::server_api::ServerApi;
+use crate::server::server_api::harness_support::{HarnessSupportClient, ResolvePromptRequest};
 use crate::terminal::CLIAgent;
 
 const CLAUDE_WAKE_PROMPT: &str =
@@ -45,7 +44,8 @@ struct ClaudeWakeCandidate {
 
 impl ClaudeHarness {
     pub(crate) async fn wake_dormant_session(
-        server_api: Arc<ServerApi>,
+        ai_client: Arc<dyn AIClient>,
+        harness_client: Arc<dyn HarnessSupportClient>,
         conversation: AIConversation,
         parent_conversation: Option<AIConversation>,
         working_dir: Option<PathBuf>,
@@ -62,7 +62,7 @@ impl ClaudeHarness {
             working_dir,
         } = candidate;
 
-        let task = server_api.get_ambient_agent_task(&task_id).await?;
+        let task = ai_client.get_ambient_agent_task(&task_id).await?;
         let harness = task
             .agent_config_snapshot
             .as_ref()
@@ -80,9 +80,10 @@ impl ClaudeHarness {
             return Ok(None);
         }
 
-        let remote = Self::fetch_local_wake_remote_context(task_id, server_api.clone()).await?;
+        let remote =
+            Self::fetch_local_wake_remote_context(task_id, harness_client.clone()).await?;
         let command = Self::prepare_local_wake_command(
-            server_api.clone(),
+            ai_client.clone(),
             task_id,
             parent_run_id,
             working_dir,
@@ -92,7 +93,7 @@ impl ClaudeHarness {
         .await?;
 
         log::info!("Reopening dormant Claude task before wake command: task_id={task_id}");
-        server_api
+        ai_client
             .update_agent_task(task_id, Some(AgentTaskState::InProgress), None, None, None)
             .await
             .map_err(|err| {
@@ -146,20 +147,17 @@ impl ClaudeHarness {
 
     async fn fetch_local_wake_remote_context(
         task_id: AmbientAgentTaskId,
-        server_api: Arc<ServerApi>,
+        harness_client: Arc<dyn HarnessSupportClient>,
     ) -> Result<ClaudeWakeRemoteContext> {
-        let resolved = server_api
-            .resolve_prompt_for_task(
-                &task_id,
-                ResolvePromptRequest {
-                    skill: None,
-                    attachments_dir: None,
-                },
-            )
+        let resolved = harness_client
+            .resolve_prompt(ResolvePromptRequest {
+                skill: None,
+                attachments_dir: None,
+            })
             .await
             .with_context(|| format!("Failed to resolve Claude wake prompt for task {task_id}"))?;
-        let bytes = server_api
-            .fetch_transcript_for_task(&task_id)
+        let bytes = harness_client
+            .fetch_transcript()
             .await
             .with_context(|| format!("Failed to fetch Claude transcript for task {task_id}"))?;
         let envelope: ClaudeTranscriptEnvelope =
@@ -184,7 +182,7 @@ impl ClaudeHarness {
     }
 
     pub(super) async fn prepare_local_wake_command(
-        server_api: Arc<ServerApi>,
+        ai_client: Arc<dyn AIClient>,
         task_id: AmbientAgentTaskId,
         parent_run_id: Option<String>,
         working_dir: Option<PathBuf>,
@@ -206,7 +204,7 @@ impl ClaudeHarness {
 
         let state_dir = parent_bridge_root()?.join(remote.session_id.to_string());
         ensure_parent_bridge_state_dir(&state_dir)?;
-        let hydrator = MessageHydrator::for_task(server_api, task_id);
+        let hydrator = MessageHydrator::for_task(ai_client, task_id);
         prime_parent_bridge_staged_for_self_managed_wake(
             &hydrator,
             &state_dir,

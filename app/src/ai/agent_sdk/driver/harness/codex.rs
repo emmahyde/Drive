@@ -32,8 +32,8 @@ use crate::ai::agent_sdk::setup_observability::{
 use crate::ai::ambient_agents::task::HarnessModelConfig;
 use crate::ai::ambient_agents::AmbientAgentTaskId;
 use crate::ai::mcp::JSONTransportType;
+use crate::server::server_api::ai::AIClient;
 use crate::server::server_api::harness_support::{upload_to_target, HarnessSupportClient};
-use crate::server::server_api::ServerApi;
 use crate::terminal::cli_agent_sessions::CLIAgentSessionsModel;
 use crate::terminal::model::block::BlockId;
 use crate::terminal::CLIAgent;
@@ -110,7 +110,8 @@ impl ThirdPartyHarness for CodexHarness {
         context: Option<&str>,
         working_dir: &Path,
         _task_id: Option<AmbientAgentTaskId>,
-        server_api: Arc<ServerApi>,
+        harness_support_client: Arc<dyn HarnessSupportClient>,
+        _ai_client: Arc<dyn AIClient>,
         terminal_driver: ModelHandle<TerminalDriver>,
         resume: Option<ResumePayload>,
         resolved_env_vars: &HashMap<OsString, OsString>,
@@ -150,7 +151,7 @@ impl ThirdPartyHarness for CodexHarness {
         }
         parts.push(prompt);
         let owned_prompt = parts.join("\n\n");
-        let client: Arc<dyn HarnessSupportClient> = server_api;
+        let client = harness_support_client;
         Ok(Box::new(CodexHarnessRunner::new(
             self.cli_agent().command_prefix(),
             &owned_prompt,

@@ -133,12 +133,12 @@ impl UploadArtifactExecutor {
             });
 
             let ai_client = ServerApiProvider::as_ref(ctx).get_ai_client();
-            let server_api = ServerApiProvider::as_ref(ctx).get();
+            let http_client = ServerApiProvider::as_ref(ctx).get_http_client();
             let description = request.description.clone();
 
             ActionExecution::new_async(
                 async move {
-                    let uploader = FileArtifactUploader::new(ai_client, server_api);
+                    let uploader = FileArtifactUploader::new(ai_client, http_client);
                     let request = FileArtifactUploadRequest {
                         path: resolved_path,
                         run_id: None,

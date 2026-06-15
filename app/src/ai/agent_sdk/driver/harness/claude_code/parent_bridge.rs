@@ -30,7 +30,6 @@ use crate::ai::agent_events::{
 use crate::ai::agent_sdk::driver::{AgentDriver, OZ_MESSAGE_LISTENER_STATE_ROOT_ENV};
 use crate::ai::ambient_agents::AmbientAgentTaskId;
 use crate::server::server_api::ai::{AIClient, AgentRunEvent};
-use crate::server::server_api::ServerApi;
 
 const LEGACY_MESSAGE_LISTENER_STATE_ROOT_ENV: &str = "OZ_PARENT_STATE_ROOT";
 const PARENT_BRIDGE_DEFAULT_STATE_ROOT: &str = ".claude-code/oz-parent-bridge";
@@ -68,7 +67,6 @@ struct MessageBridgeRuntime {
 struct MessageBridgeEventConsumer {
     run_id: String,
     state_dir: PathBuf,
-    server_api: Arc<ServerApi>,
 }
 
 #[cfg_attr(target_family = "wasm", async_trait(?Send))]
@@ -108,9 +106,7 @@ impl AgentEventConsumer for MessageBridgeEventConsumer {
 
     async fn persist_cursor(&mut self, sequence: i64) -> anyhow::Result<()> {
         write_parent_bridge_event_cursor(&self.state_dir, sequence)?;
-        self.server_api
-            .update_event_sequence_on_server(&self.run_id, sequence)
-            .await
+        Ok(())
     }
 }
 
@@ -151,10 +147,10 @@ struct SelectedMessageBridgeMessages {
 }
 
 impl MessageBridge {
-    fn hydrator(&self, server_api: Arc<ServerApi>) -> MessageHydrator {
+    fn hydrator(&self, ai_client: Arc<dyn AIClient>) -> MessageHydrator {
         match self.run_id.parse::<AmbientAgentTaskId>() {
-            Ok(task_id) => MessageHydrator::for_task(server_api, task_id),
-            Err(_) => MessageHydrator::new(server_api),
+            Ok(task_id) => MessageHydrator::for_task(ai_client, task_id),
+            Err(_) => MessageHydrator::new(ai_client),
         }
     }
     pub(super) fn new(run_id: String, session_id: Uuid) -> Result<Self> {
@@ -169,7 +165,7 @@ impl MessageBridge {
     pub(super) async fn start(
         &self,
         foreground: &ModelSpawner<AgentDriver>,
-        server_api: Arc<ServerApi>,
+        _ai_client: Arc<dyn AIClient>,
     ) -> Result<()> {
         if self.runtime.lock().is_some() {
             return Ok(());
@@ -183,7 +179,7 @@ impl MessageBridge {
                 ctx.spawn(
                     async move {
                         if let Err(err) =
-                            run_parent_bridge_forever(server_api, run_id, state_dir.clone()).await
+                            run_parent_bridge_forever(run_id, state_dir.clone()).await
                         {
                             log::warn!(
                                 "Claude message bridge stopped for {}: {err:#}",
@@ -200,11 +196,11 @@ impl MessageBridge {
         Ok(())
     }
 
-    pub(super) async fn handle_session_update(&self, server_api: Arc<ServerApi>) -> Result<()> {
+    pub(super) async fn handle_session_update(&self, ai_client: Arc<dyn AIClient>) -> Result<()> {
         if !self.state_dir.exists() {
             return Ok(());
         }
-        let hydrator = self.hydrator(server_api);
+        let hydrator = self.hydrator(ai_client);
         let _guard = self.state_lock.lock().await;
         acknowledge_parent_bridge_hook_output(&hydrator, &self.state_dir).await?;
         prepare_parent_bridge_hook_output(
@@ -215,11 +211,11 @@ impl MessageBridge {
         .await
     }
 
-    pub(super) async fn flush_acks(&self, server_api: Arc<ServerApi>) -> Result<()> {
+    pub(super) async fn flush_acks(&self, ai_client: Arc<dyn AIClient>) -> Result<()> {
         if !self.state_dir.exists() {
             return Ok(());
         }
-        let hydrator = self.hydrator(server_api);
+        let hydrator = self.hydrator(ai_client);
         let _guard = self.state_lock.lock().await;
         acknowledge_parent_bridge_hook_output(&hydrator, &self.state_dir).await
     }
@@ -678,53 +674,29 @@ pub(super) async fn acknowledge_parent_bridge_hook_output(
 }
 
 async fn run_parent_bridge_forever(
-    server_api: Arc<ServerApi>,
     run_id: String,
     state_dir: PathBuf,
 ) -> Result<()> {
     ensure_parent_bridge_state_dir(&state_dir)?;
-    let since_sequence =
-        read_parent_bridge_resume_cursor(server_api.as_ref(), &run_id, &state_dir).await?;
+    let since_sequence = read_parent_bridge_resume_cursor(&state_dir)?;
     // The shared driver keeps `since_sequence` in memory across its own retry
     // loop and we also persist it inside the session state dir so dormant runs
     // can resume without replaying already handled events.
     let config =
         AgentEventDriverConfig::retry_forever_run_ids(vec![run_id.clone()], since_sequence);
-    let source = ServerApiAgentEventSource::new(server_api.clone());
+    let source = ServerApiAgentEventSource::new();
     let mut consumer = MessageBridgeEventConsumer {
         run_id,
         state_dir,
-        server_api,
     };
     run_agent_event_driver(source, config, &mut consumer).await
 }
 
-async fn read_parent_bridge_resume_cursor(
-    server_api: &ServerApi,
-    run_id: &str,
-    state_dir: &Path,
-) -> Result<i64> {
-    // The server cursor is the durable cross-client source of truth, but the
-    // bridge also keeps a local cursor for same-machine recovery. If Warp or
-    // Claude restarts after the bridge has staged events locally but before the
-    // server cursor update is visible, the local cursor prevents replaying
-    // messages already handed to this Claude session.
-    let local_sequence = read_parent_bridge_event_cursor(state_dir)?;
-    let Ok(task_id) = run_id.parse() else {
-        return Ok(local_sequence);
-    };
-
-    let server_sequence = match server_api.get_ambient_agent_task(&task_id).await {
-        Ok(task) => task.last_event_sequence.unwrap_or(0),
-        Err(err) => {
-            log::warn!(
-                "Failed to read server-backed event cursor for Claude message bridge run {run_id}: {err:#}"
-            );
-            0
-        }
-    };
-
-    Ok(local_sequence.max(server_sequence))
+fn read_parent_bridge_resume_cursor(state_dir: &Path) -> Result<i64> {
+    // Use the local cursor for same-machine recovery. This was previously also
+    // reconciled against a server-backed cursor, but that cloud call is removed
+    // in the zero-egress migration (SPEC §5.9.3).
+    read_parent_bridge_event_cursor(state_dir)
 }
 
 fn write_parent_bridge_json_atomically<T: Serialize>(path: &Path, value: &T) -> Result<()> {

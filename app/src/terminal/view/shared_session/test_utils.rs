@@ -30,12 +30,12 @@ pub fn terminal_view_for_viewer(app: &mut App) -> ViewHandle<TerminalView> {
     let session_id = SessionId::new();
 
     let (_, pane_group) = app.add_window(WindowStyle::NotStealFocus, |ctx| {
-        let server_api = ServerApiProvider::as_ref(ctx).get();
+        let http_client = ServerApiProvider::as_ref(ctx).get_http_client();
         PaneGroup::new_for_shared_session_viewer(
             session_id,
             tips_completed,
             user_default_shell_unsupported_banner_model_handle,
-            server_api,
+            http_client,
             model_event_sender,
             ctx,
         )

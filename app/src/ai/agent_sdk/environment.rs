@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 
 use comfy_table::Cell;
-use cynic::QueryBuilder;
 use inquire::error::InquireError;
 use inquire::{Confirm, Select};
 use serde::Serialize;
@@ -10,9 +9,6 @@ use warp_cli::environment::{EnvironmentCommand, ImageCommand};
 use warp_cli::scope::ObjectScope;
 use warp_cli::GlobalOptions;
 use warp_graphql::queries::get_oauth_connect_tx_status::OauthConnectTxStatus;
-use warp_graphql::queries::list_warp_dev_images::{
-    ListWarpDevImages, ListWarpDevImagesResult, ListWarpDevImagesVariables,
-};
 use warp_graphql::queries::user_repo_auth_status::UserRepoAuthStatusEnum;
 use warpui::r#async::FutureExt;
 use warpui::{AppContext, ModelContext, SingletonEntity};
@@ -36,7 +32,6 @@ use crate::util::time_format::format_approx_duration_from_now_utc;
 use crate::workspaces::user_profiles::UserProfiles;
 use crate::CloudObjectTypeAndId;
 
-const WARP_DEV_ENVIRONMENTS_REPO: &str = "https://github.com/warpdotdev/warp-dev-environments";
 
 /// Parse repo strings in the format "owner/repo" into GithubRepo objects.
 fn parse_repos(repo_strings: Vec<String>) -> anyhow::Result<Vec<GithubRepo>> {
@@ -143,45 +138,11 @@ pub fn run(
 struct EnvironmentCommandRunner;
 
 impl EnvironmentCommandRunner {
-    fn list_images(&self, global_options: GlobalOptions, ctx: &mut ModelContext<Self>) {
-        let server_api = ServerApiProvider::as_ref(ctx).get();
-
-        let operation = ListWarpDevImages::build(ListWarpDevImagesVariables {});
-        let fetch_images = async move { server_api.send_graphql_request(operation, None).await };
-
-        ctx.spawn(fetch_images, move |_, result, ctx| match result {
-            Ok(response) => match response.list_warp_dev_images {
-                ListWarpDevImagesResult::ListWarpDevImagesOutput(output) => {
-                    let image_infos: Vec<_> = output
-                        .images
-                        .into_iter()
-                        .map(|img| ImageInfo {
-                            image: img.image,
-                            repository: img.repository,
-                            tag: img.tag,
-                        })
-                        .collect();
-
-                    if matches!(
-                        global_options.output_format,
-                        OutputFormat::Text | OutputFormat::Pretty
-                    ) {
-                        println!(
-                            "All Warp dev images contain Python and Node. For more information, see: {}\n",
-                            WARP_DEV_ENVIRONMENTS_REPO
-                        );
-                    }
-                    output::print_list(image_infos, global_options.output_format);
-                    ctx.terminate_app(warpui::platform::TerminationMode::ForceTerminate, None);
-                }
-                ListWarpDevImagesResult::UserFacingError(_) | ListWarpDevImagesResult::Unknown => {
-                    super::report_fatal_error(anyhow::anyhow!("Failed to fetch images"), ctx);
-                }
-            },
-            Err(err) => {
-                super::report_fatal_error(anyhow::anyhow!("Failed to fetch images: {}", err), ctx);
-            }
-        });
+    fn list_images(&self, _global_options: GlobalOptions, ctx: &mut ModelContext<Self>) {
+        super::report_fatal_error(
+            anyhow::anyhow!("Cloud dev image listing is unavailable (zero-egress mode)"),
+            ctx,
+        );
     }
 
     fn list(&self, global_options: GlobalOptions, ctx: &mut ModelContext<Self>) {
@@ -336,84 +297,14 @@ impl EnvironmentCommandRunner {
     }
 
     /// Fetch images from server and prompt user to select one. Calls continuation with selected image.
-    fn prompt_for_docker_image<F>(continuation: F, ctx: &mut ModelContext<Self>)
+    fn prompt_for_docker_image<F>(_continuation: F, ctx: &mut ModelContext<Self>)
     where
         F: FnOnce(String, &mut ModelContext<Self>) + Send + 'static,
     {
-        const CUSTOM_IMAGE_OPTION: &str = "Custom Docker image";
-
-        let server_api = ServerApiProvider::as_ref(ctx).get();
-        let operation = ListWarpDevImages::build(ListWarpDevImagesVariables {});
-        let fetch_images = async move { server_api.send_graphql_request(operation, None).await };
-
-        ctx.spawn(fetch_images, move |_, result, ctx| match result {
-            Ok(response) => match response.list_warp_dev_images {
-                ListWarpDevImagesResult::ListWarpDevImagesOutput(output) => {
-                    if output.images.is_empty() {
-                        super::report_fatal_error(
-                            anyhow::anyhow!("No Warp dev images available."),
-                            ctx,
-                        );
-                        return;
-                    }
-
-                    println!(
-                        "No docker image provided, please select a base image.\n"
-                    );
-                    println!(
-                        "All warpdotdev images contain Python and Node, in addition to language-specific tooling. For more info: {}\n",
-                        WARP_DEV_ENVIRONMENTS_REPO
-                    );
-
-                    let mut image_choices: Vec<String> =
-                        output.images.into_iter().map(|img| img.image).collect();
-                    image_choices.push(CUSTOM_IMAGE_OPTION.to_string());
-
-                    let selected_image = match Select::new("Select a base image:", image_choices)
-                        .prompt()
-                    {
-                        Ok(image) => image,
-                        Err(err) => {
-                            if !Self::handle_inquire_error(err, ctx) {
-                                super::report_fatal_error(
-                                    anyhow::anyhow!("Error selecting image"),
-                                    ctx,
-                                );
-                            }
-                            return;
-                        }
-                    };
-
-                    let final_image = if selected_image == CUSTOM_IMAGE_OPTION {
-                        match inquire::Text::new("Enter custom Docker image name:").prompt() {
-                            Ok(custom) => custom,
-                            Err(err) => {
-                                if !Self::handle_inquire_error(err, ctx) {
-                                    super::report_fatal_error(
-                                        anyhow::anyhow!("Error entering custom image"),
-                                        ctx,
-                                    );
-                                }
-                                return;
-                            }
-                        }
-                    } else {
-                        selected_image
-                    };
-
-                    continuation(final_image, ctx);
-                }
-                ListWarpDevImagesResult::UserFacingError(_) | ListWarpDevImagesResult::Unknown => {
-                    super::report_fatal_error(
-                        anyhow::anyhow!("Failed to fetch list of base images"),
-                        ctx,
-                    );
-                }
-            },
-            Err(err) => {
-                super::report_fatal_error(anyhow::anyhow!("Failed to fetch images: {err}"), ctx);
-            }
-        });
+        super::report_fatal_error(
+            anyhow::anyhow!("Cloud dev image selection is unavailable (zero-egress mode)"),
+            ctx,
+        );
     }
 
     #[allow(clippy::too_many_arguments)]

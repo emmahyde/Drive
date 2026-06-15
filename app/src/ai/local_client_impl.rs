@@ -95,7 +95,6 @@ impl AIClient for LocalAIClient {
                 is_unlimited: true,
                 ..RequestLimitInfo::default()
             },
-            bonus_grants: vec![],
         })
     }
 

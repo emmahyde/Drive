@@ -79,7 +79,7 @@ pub fn initialize_app_for_terminal_view(app: &mut App) {
     // the singleton (e.g. the shared-session viewer network) don't panic in
     // tests. With `None` state it is an inert no-op.
     app.add_singleton_model(|ctx| IapManager::new(None, ctx));
-    app.add_singleton_model(|ctx| ChangelogModel::new(ServerApiProvider::as_ref(ctx).get()));
+    app.add_singleton_model(|ctx| ChangelogModel::new(ServerApiProvider::as_ref(ctx).get_http_client()));
     app.add_singleton_model(|_| NetworkStatus::new());
     app.add_singleton_model(|_| SystemStats::new());
     app.add_singleton_model(|_| Prompt::mock());

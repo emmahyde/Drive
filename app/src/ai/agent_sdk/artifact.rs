@@ -15,10 +15,8 @@ use super::artifact_upload::{
     CompletedFileArtifactUpload, FileArtifactUploadRequest, FileArtifactUploader,
 };
 use crate::ai::artifact_download::{download_artifact_bytes, download_destination};
-#[cfg(test)]
-use crate::server::server_api::ai::FileArtifactRecord;
 use crate::server::server_api::ai::{AIClient, ArtifactDownloadResponse};
-use crate::server::server_api::{ServerApi, ServerApiProvider};
+use crate::server::server_api::ServerApiProvider;
 
 /// Run artifact-related commands.
 pub fn run(
@@ -82,10 +80,10 @@ impl ArtifactCommandRunner {
         ctx: &mut ModelContext<Self>,
     ) {
         let ai_client = ServerApiProvider::as_ref(ctx).get_ai_client();
-        let server_api = ServerApiProvider::as_ref(ctx).get();
+        let http_client = ServerApiProvider::as_ref(ctx).get_http_client();
 
         ctx.spawn(
-            async move { download_artifact(ai_client, server_api, args).await },
+            async move { download_artifact(ai_client, http_client, args).await },
             move |_, result, ctx| match result {
                 Ok(output) => {
                     if let Err(err) = write_download_output(&output, output_format) {
@@ -105,15 +103,14 @@ impl ArtifactCommandRunner {
         output_format: OutputFormat,
         ctx: &mut ModelContext<Self>,
     ) {
-        let server_api = ServerApiProvider::as_ref(ctx).get();
         let ai_client = ServerApiProvider::as_ref(ctx).get_ai_client();
-        let uploader = FileArtifactUploader::new(ai_client, server_api.clone());
+        let http_client = ServerApiProvider::as_ref(ctx).get_http_client();
+        let uploader = FileArtifactUploader::new(ai_client, http_client);
 
         ctx.spawn(
             async move {
                 let request = FileArtifactUploadRequest::try_from(args)?;
                 let association = uploader.resolve_upload_association(&request).await?;
-                server_api.set_ambient_agent_task_id(Some(association.ambient_task_id));
                 uploader.upload_with_association(request, association).await
             },
             move |_, result, ctx| match result {
@@ -148,12 +145,12 @@ async fn get_artifact(
 
 async fn download_artifact(
     ai_client: Arc<dyn AIClient>,
-    server_api: Arc<ServerApi>,
+    http_client: Arc<http_client::Client>,
     args: DownloadArtifactArgs,
 ) -> Result<DownloadArtifactOutput> {
     let artifact = get_artifact(ai_client, &args.artifact_uid).await?;
     let path = download_destination(&artifact, args.out);
-    download_artifact_bytes(server_api.http_client(), &artifact, &path).await?;
+    download_artifact_bytes(&http_client, &artifact, &path).await?;
     let path = std::path::absolute(&path).unwrap_or(path);
     Ok(DownloadArtifactOutput::new(&artifact, path))
 }

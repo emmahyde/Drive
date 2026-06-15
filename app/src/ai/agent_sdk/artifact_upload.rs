@@ -18,7 +18,6 @@ use crate::server::server_api::ai::{
 };
 use crate::server::server_api::harness_support::FileUploadBody;
 use crate::server::server_api::presigned_upload::upload_file_to_target;
-use crate::server::server_api::ServerApi;
 use crate::util::image::{infer_mime_type, MIME_SNIFF_BYTES};
 
 const OZ_RUN_ID_ENV_VAR: &str = "OZ_RUN_ID";
@@ -91,14 +90,14 @@ impl PreparedUploadArtifact {
 
 pub(crate) struct FileArtifactUploader {
     ai_client: Arc<dyn AIClient>,
-    server_api: Arc<ServerApi>,
+    http_client: Arc<http_client::Client>,
 }
 
 impl FileArtifactUploader {
-    pub(crate) fn new(ai_client: Arc<dyn AIClient>, server_api: Arc<ServerApi>) -> Self {
+    pub(crate) fn new(ai_client: Arc<dyn AIClient>, http_client: Arc<http_client::Client>) -> Self {
         Self {
             ai_client,
-            server_api,
+            http_client,
         }
     }
 
@@ -163,7 +162,7 @@ impl FileArtifactUploader {
         artifact: &PreparedUploadArtifact,
     ) -> Result<String> {
         upload_file_to_target(
-            self.server_api.http_client(),
+            &self.http_client,
             target,
             FileUploadBody::new(artifact.path.clone()),
         )

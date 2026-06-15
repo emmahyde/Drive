@@ -781,17 +781,11 @@ impl AgentDriverRunner {
     }
 
     async fn set_ambient_agent_task_id(
-        foreground: &ModelSpawner<Self>,
-        task_id: Option<AmbientAgentTaskId>,
+        _foreground: &ModelSpawner<Self>,
+        _task_id: Option<AmbientAgentTaskId>,
     ) -> Result<(), AgentDriverError> {
-        foreground
-            .spawn(move |_, ctx| {
-                ServerApiProvider::handle(ctx)
-                    .as_ref(ctx)
-                    .get()
-                    .set_ambient_agent_task_id(task_id);
-            })
-            .await?;
+        // Drive is zero-egress: ambient task ID is only used in cloud request headers,
+        // so this is a no-op.
         Ok(())
     }
 
@@ -1102,15 +1096,13 @@ impl AgentDriverRunner {
         driver_options: &mut AgentDriverOptions,
         task: &mut Task,
     ) -> Result<Option<String>, AgentDriverError> {
-        let (ai_client, server_api) = foreground
+        let (ai_client, http_client) = foreground
             .spawn({
                 move |_, ctx| {
-                    let ai_client = ServerApiProvider::handle(ctx)
-                        .as_ref(ctx)
-                        .get_ai_client()
-                        .clone();
-                    let server_api = ServerApiProvider::handle(ctx).as_ref(ctx).get();
-                    (ai_client, server_api)
+                    let provider = ServerApiProvider::handle(ctx).as_ref(ctx);
+                    let ai_client = provider.get_ai_client().clone();
+                    let http_client = provider.get_http_client();
+                    (ai_client, http_client)
                 }
             })
             .await?;
@@ -1147,7 +1139,7 @@ impl AgentDriverRunner {
         // {attachments_dir}/handoff/{uuid} so the server-side rehydration prompt
         // references resolve to real files.
         let handoff_snapshot_ai_client = ai_client.clone();
-        let handoff_snapshot_server_api = server_api.clone();
+        let handoff_snapshot_http_client = http_client.clone();
         let handoff_snapshot_download_dir = attachments_download_dir.clone();
         let handoff_snapshot = async move {
             if !FeatureFlag::OzHandoff.is_enabled() {
@@ -1158,7 +1150,7 @@ impl AgentDriverRunner {
             };
             driver::attachments::fetch_and_download_handoff_snapshot_attachments(
                 handoff_snapshot_ai_client,
-                handoff_snapshot_server_api.http_client(),
+                &handoff_snapshot_http_client,
                 task_id_parsed,
                 handoff_snapshot_download_dir,
             )
@@ -1169,7 +1161,7 @@ impl AgentDriverRunner {
             task_secrets,
             driver::attachments::fetch_and_download_attachments(
                 ai_client.clone(),
-                server_api.clone(),
+                http_client.clone(),
                 task_id_str.clone(),
                 attachments_download_dir.clone(),
             ),

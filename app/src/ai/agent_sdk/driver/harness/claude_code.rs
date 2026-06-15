@@ -32,8 +32,8 @@ use crate::ai::agent_sdk::setup_observability::{
 use crate::ai::ambient_agents::task::HarnessModelConfig;
 use crate::ai::ambient_agents::AmbientAgentTaskId;
 use crate::ai::mcp::JSONTransportType;
+use crate::server::server_api::ai::AIClient;
 use crate::server::server_api::harness_support::{upload_to_target, HarnessSupportClient};
-use crate::server::server_api::ServerApi;
 use crate::terminal::model::block::BlockId;
 use crate::terminal::model::session::ExecuteCommandOptions;
 use crate::terminal::CLIAgent;
@@ -133,7 +133,8 @@ impl ThirdPartyHarness for ClaudeHarness {
         context: Option<&str>,
         working_dir: &Path,
         task_id: Option<AmbientAgentTaskId>,
-        server_api: Arc<ServerApi>,
+        harness_support_client: Arc<dyn HarnessSupportClient>,
+        ai_client: Arc<dyn AIClient>,
         terminal_driver: ModelHandle<TerminalDriver>,
         resume: Option<ResumePayload>,
         resolved_env_vars: &HashMap<OsString, OsString>,
@@ -173,7 +174,8 @@ impl ThirdPartyHarness for ClaudeHarness {
             system_prompt,
             working_dir,
             task_id,
-            server_api,
+            harness_support_client,
+            ai_client,
             terminal_driver,
             claude_resume,
             resolved_mcp_servers,
@@ -234,7 +236,7 @@ struct ClaudeHarnessRunner {
     /// Held so the MCP config temp file lives until the CLI exits.
     _temp_mcp_config_file: Option<NamedTempFile>,
     client: Arc<dyn HarnessSupportClient>,
-    server_api: Arc<ServerApi>,
+    ai_client: Arc<dyn AIClient>,
     terminal_driver: ModelHandle<TerminalDriver>,
     state: Mutex<ClaudeRunnerState>,
     session_id: Uuid,
@@ -256,7 +258,8 @@ impl ClaudeHarnessRunner {
         system_prompt: Option<&str>,
         working_dir: &Path,
         task_id: Option<AmbientAgentTaskId>,
-        server_api: Arc<ServerApi>,
+        client: Arc<dyn HarnessSupportClient>,
+        ai_client: Arc<dyn AIClient>,
         terminal_driver: ModelHandle<TerminalDriver>,
         resume: Option<ClaudeResumeInfo>,
         resolved_mcp_servers: &HashMap<String, JSONMCPServer>,
@@ -319,7 +322,6 @@ impl ClaudeHarnessRunner {
             .map(|task_id| MessageBridge::new(task_id.to_string(), session_id))
             .transpose()
             .map_err(AgentDriverError::ConfigBuildFailed)?;
-        let client: Arc<dyn HarnessSupportClient> = server_api.clone();
 
         Ok(Self {
             command: claude_command(
@@ -335,7 +337,7 @@ impl ClaudeHarnessRunner {
             _temp_system_prompt_file: temp_system_prompt_file,
             _temp_mcp_config_file: temp_mcp_config_file,
             client,
-            server_api,
+            ai_client,
             terminal_driver,
             state: Mutex::new(ClaudeRunnerState::Preexec),
             session_id,
@@ -353,7 +355,7 @@ impl ClaudeHarnessRunner {
             return Ok(());
         };
         parent_bridge
-            .handle_session_update(self.server_api.clone())
+            .handle_session_update(self.ai_client.clone())
             .await
     }
 
@@ -361,7 +363,7 @@ impl ClaudeHarnessRunner {
         let Some(parent_bridge) = self.parent_bridge.as_ref() else {
             return Ok(());
         };
-        parent_bridge.flush_acks(self.server_api.clone()).await
+        parent_bridge.flush_acks(self.ai_client.clone()).await
     }
     /// Return the cached Claude Code version, or resolve it by running
     /// `<cli_name> --version`.
@@ -408,7 +410,7 @@ impl ClaudeHarnessRunner {
             return Ok(());
         };
         parent_bridge
-            .start(foreground, self.server_api.clone())
+            .start(foreground, self.ai_client.clone())
             .await
     }
 

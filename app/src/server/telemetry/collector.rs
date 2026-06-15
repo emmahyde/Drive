@@ -1,5 +1,4 @@
 use std::fs::remove_file;
-use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context;
@@ -13,7 +12,7 @@ use super::{clear_event_queue, telemetry_event_file_path, TELEMETRY_EVENTS_FILE_
 use crate::auth::AuthStateProvider;
 use crate::channel::ChannelState;
 use crate::features::FeatureFlag;
-use crate::server::server_api::ServerApi;
+use super::TelemetryApi;
 use crate::settings::{PrivacySettings, PrivacySettingsChangedEvent};
 
 // How often we send Active Usage signals.
@@ -33,12 +32,14 @@ const TELEMETRY_SHUTDOWN_FLUSH_TIMEOUT: Duration = Duration::from_secs(5);
 /// App singleton responsible for scheduling periodic background tasks for sending batches of
 /// telemetry events to Rudderstack.  This model respects the user's telemetry enablement setting.
 pub struct TelemetryCollector {
-    server_api: Arc<ServerApi>,
+    telemetry_api: TelemetryApi,
 }
 
 impl TelemetryCollector {
-    pub fn new(server_api: Arc<ServerApi>) -> Self {
-        Self { server_api }
+    pub fn new() -> Self {
+        Self {
+            telemetry_api: TelemetryApi::new(),
+        }
     }
 
     pub fn initialize_telemetry_collection(&self, ctx: &mut ModelContext<TelemetryCollector>) {
@@ -80,7 +81,7 @@ impl TelemetryCollector {
     /// Writes all queued but unsent telemetry telemetry events to disk so that they may be sent
     /// on the next app startup.
     pub fn write_telemetry_events_to_disk(&self, ctx: &mut ModelContext<TelemetryCollector>) {
-        match self.server_api.persist_telemetry_events(
+        match self.telemetry_api.flush_and_persist_events(
             MAX_TELEMETRY_EVENTS_TO_STORE,
             PrivacySettings::as_ref(ctx).get_snapshot(ctx),
         ) {
@@ -98,10 +99,10 @@ impl TelemetryCollector {
 
         if execution_mode.send_telemetry_at_shutdown() {
             let privacy_settings_snapshot = PrivacySettings::as_ref(ctx).get_snapshot(ctx);
-            let server_api = self.server_api.clone();
+            let telemetry_api = TelemetryApi::new();
             match warpui::r#async::block_on(async move {
-                server_api
-                    .flush_telemetry_events(privacy_settings_snapshot)
+                telemetry_api
+                    .flush_events(privacy_settings_snapshot)
                     .with_timeout(TELEMETRY_SHUTDOWN_FLUSH_TIMEOUT)
                     .await
             }) {
@@ -127,7 +128,7 @@ impl TelemetryCollector {
 
     fn flush_persisted_events_from_disk(&self, ctx: &mut ModelContext<TelemetryCollector>) {
         let privacy_settings_snapshot = PrivacySettings::as_ref(ctx).get_snapshot(ctx);
-        let server_api = self.server_api.clone();
+        let telemetry_api = TelemetryApi::new();
         let _ = ctx.spawn(
             async move {
                 let new_path = telemetry_event_file_path();
@@ -135,7 +136,7 @@ impl TelemetryCollector {
                     warp_core::paths::state_dir().join(TELEMETRY_EVENTS_FILE_NAME);
 
                 for path in [new_path, old_path] {
-                    report_if_error!(server_api
+                    report_if_error!(telemetry_api
                         .flush_persisted_events_to_rudder(&path, privacy_settings_snapshot)
                         .await
                         .context("Failed to remove persisted telemetry file"));
@@ -181,12 +182,12 @@ impl TelemetryCollector {
     }
 
     fn schedule_event_queue_flush(&self, ctx: &mut ModelContext<TelemetryCollector>) {
-        let server_api = self.server_api.clone();
+        let telemetry_api = TelemetryApi::new();
         let privacy_settings_snapshot = PrivacySettings::as_ref(ctx).get_snapshot(ctx);
         let _ = ctx.spawn(
             async move {
-                match server_api
-                    .flush_telemetry_events(privacy_settings_snapshot)
+                match telemetry_api
+                    .flush_events(privacy_settings_snapshot)
                     .await
                 {
                     Ok(count) => {

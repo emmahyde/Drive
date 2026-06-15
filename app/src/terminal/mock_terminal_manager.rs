@@ -167,13 +167,13 @@ mod testing {
             app: &mut App,
             restored_blocks: Option<&[SerializedBlockListItem]>,
         ) -> ViewHandle<TerminalView> {
-            let server_api = app.read(|ctx| ServerApiProvider::as_ref(ctx).get());
+            let http_client = app.read(|ctx| ServerApiProvider::as_ref(ctx).get_http_client());
             let tips_model = app.add_model(|_| Default::default());
 
             let (window_id, _) = app.add_window(WindowStyle::NotStealFocus, |ctx| {
                 let resources = TerminalViewResources {
                     tips_completed: tips_model,
-                    server_api,
+                    http_client,
                     model_event_sender: None,
                 };
                 let terminal_manager = MockTerminalManager::create_model(

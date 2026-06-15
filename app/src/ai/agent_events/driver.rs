@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
@@ -11,7 +10,6 @@ use warpui::r#async::Timer;
 
 use crate::server::retry_strategies::is_transient_http_error;
 use crate::server::server_api::ai::AgentRunEvent;
-use crate::server::server_api::ServerApi;
 
 pub(crate) const DEFAULT_AGENT_EVENT_RECONNECT_BACKOFF_STEPS: &[u64] = &[1, 2, 5, 10];
 pub(crate) const DEFAULT_PERMANENT_ERROR_BACKOFF_STEPS: &[u64] = &[30];
@@ -179,14 +177,11 @@ pub(crate) trait AgentEventSource: Send + Sync {
 }
 
 /// Stub: Drive severs the RTC agent-event SSE path (SPEC §5.9.3). Always returns an empty stream.
-pub(crate) struct ServerApiAgentEventSource {
-    // ServerApi kept so call sites constructing this type compile unchanged.
-    _server_api: Arc<ServerApi>,
-}
+pub(crate) struct ServerApiAgentEventSource;
 
 impl ServerApiAgentEventSource {
-    pub(crate) fn new(server_api: Arc<ServerApi>) -> Self {
-        Self { _server_api: server_api }
+    pub(crate) fn new() -> Self {
+        Self
     }
 }
 

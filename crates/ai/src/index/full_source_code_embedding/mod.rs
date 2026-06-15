@@ -189,6 +189,10 @@ impl Fragment {
         }
     }
 
+    pub fn content(&self) -> &str {
+        &self.content
+    }
+
     pub fn content_hash(&self) -> &ContentHash {
         &self.content_hash
     }

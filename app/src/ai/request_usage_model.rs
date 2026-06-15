@@ -4,7 +4,6 @@ use chrono::{DateTime, Local, Utc};
 use instant::Instant;
 use serde::{Deserialize, Serialize};
 use warp_core::user_preferences::GetUserPreferences as _;
-pub use warp_graphql::billing::BonusGrantType;
 use warp_graphql::scalars::time::ServerTimestamp;
 use warpui::{AppContext, Entity, ModelContext, SingletonEntity};
 
@@ -12,36 +11,7 @@ use crate::ai::agent::conversation::AIConversationId;
 use crate::ai::agent::AIAgentExchangeId;
 use crate::server::server_api::ai::AIClient;
 use crate::settings::AISettings;
-use crate::workspaces::user_workspaces::UserWorkspaces;
-use crate::workspaces::workspace::WorkspaceUid;
 
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum BonusGrantScope {
-    User,
-    Workspace(WorkspaceUid),
-}
-
-#[derive(Clone, Debug, PartialEq, Default)]
-pub enum BuyCreditsBannerDisplayState {
-    #[default]
-    Hidden,
-    OutOfCredits,
-    MonthlyLimitReached,
-}
-
-#[derive(Clone, Debug)]
-pub struct BonusGrant {
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub cost_cents: i32,
-    pub expiration: Option<chrono::DateTime<chrono::Utc>>,
-    pub grant_type: BonusGrantType,
-    pub reason: String,
-    pub user_facing_message: Option<String>,
-    pub request_credits_granted: i32,
-    pub request_credits_remaining: i32,
-    pub scope: BonusGrantScope,
-}
 
 /// The key for the corresponding entry in UserDefaults.
 const REQUEST_LIMIT_INFO_CACHE_KEY: &str = "AIRequestLimitInfo";
@@ -122,7 +92,6 @@ pub struct CodebaseContextUsageLimit {
 /// Contains all usage-related information fetched from the server.
 pub struct RequestUsageInfo {
     pub request_limit_info: RequestLimitInfo,
-    pub bonus_grants: Vec<BonusGrant>,
 }
 
 #[cfg(feature = "agent_mode_evals")]
@@ -169,10 +138,6 @@ pub struct AIRequestUsageModel {
 
     request_limit_info: RequestLimitInfo,
 
-    bonus_grants: Vec<BonusGrant>,
-
-    /// Whether the buy credits banner has been dismissed by the user.
-    buy_addon_credits_banner_dismissed: bool,
 }
 
 impl Entity for AIRequestUsageModel {
@@ -181,11 +146,6 @@ impl Entity for AIRequestUsageModel {
 
 pub enum AIRequestUsageModelEvent {
     RequestUsageUpdated,
-    RequestBonusRefunded {
-        requests_refunded: i32,
-        server_conversation_id: String,
-        request_id: String,
-    },
 }
 
 impl AIRequestUsageModel {
@@ -199,8 +159,6 @@ impl AIRequestUsageModel {
             ai_client,
             request_limit_info,
             last_update_time: None,
-            bonus_grants: vec![],
-            buy_addon_credits_banner_dismissed: false,
         }
     }
 
@@ -210,8 +168,6 @@ impl AIRequestUsageModel {
             ai_client,
             last_update_time: None,
             request_limit_info: RequestLimitInfo::default(),
-            bonus_grants: vec![],
-            buy_addon_credits_banner_dismissed: false,
         }
     }
 
@@ -340,56 +296,6 @@ impl AIRequestUsageModel {
         }
     }
 
-    pub fn bonus_grants(&self) -> &[BonusGrant] {
-        &self.bonus_grants
-    }
-
-    pub fn total_workspace_bonus_credits_remaining(&self, uid: WorkspaceUid) -> i32 {
-        let now = Utc::now();
-        self.bonus_grants
-            .iter()
-            .filter(|grant| grant.scope == BonusGrantScope::Workspace(uid))
-            .filter(|grant| grant.expiration.is_none_or(|exp| now < exp))
-            .map(|grant| grant.request_credits_remaining)
-            .sum()
-    }
-
-    pub fn total_current_workspace_bonus_credits_remaining(&self, ctx: &AppContext) -> i32 {
-        UserWorkspaces::as_ref(ctx)
-            .current_workspace()
-            .map(|workspace| self.total_workspace_bonus_credits_remaining(workspace.uid))
-            .unwrap_or(0)
-    }
-
-    pub fn total_user_interactive_bonus_credits_remaining(&self) -> i32 {
-        let now = Utc::now();
-        self.bonus_grants
-            .iter()
-            .filter(|grant| grant.scope == BonusGrantScope::User)
-            .filter(|grant| grant.grant_type != BonusGrantType::AmbientOnly)
-            .filter(|grant| grant.expiration.is_none_or(|exp| now < exp))
-            .map(|grant| grant.request_credits_remaining)
-            .sum()
-    }
-
-    /// Local-only build: there is nothing to purchase, so the buy-credits
-    /// banner is never shown.
-    pub fn compute_buy_addon_credits_banner_display_state(
-        &self,
-        _ctx: &AppContext,
-    ) -> BuyCreditsBannerDisplayState {
-        BuyCreditsBannerDisplayState::Hidden
-    }
-
-    pub fn dismiss_buy_credits_banner(&mut self, ctx: &mut ModelContext<Self>) {
-        self.buy_addon_credits_banner_dismissed = true;
-        ctx.notify();
-    }
-
-    pub fn enable_buy_credits_banner(&mut self, ctx: &mut ModelContext<Self>) {
-        self.buy_addon_credits_banner_dismissed = false;
-        ctx.notify();
-    }
 }
 
 /// Voice request usage, only available if built with voice input support.

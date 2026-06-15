@@ -1432,10 +1432,9 @@ impl ServerApi {
 /// A singleton entity that provides access to the global [`ServerApi`] instance,
 /// or any of its implemented trait objects.
 pub struct ServerApiProvider {
-    server_api: Arc<ServerApi>,
     auth_client: Arc<dyn AuthClient>,
     /// Shared HTTP client, held directly so HTTP access does not route through
-    /// the (being-retired) cloud `ServerApi`. See ADR-0002 (zero-egress).
+    /// the cloud `ServerApi`. See ADR-0002 (zero-egress).
     http_client: Arc<http_client::Client>,
 }
 
@@ -1496,8 +1495,8 @@ impl ServerApiProvider {
             server_api.auth_session.clone(),
         ));
         let http_client = server_api.client.clone();
+        // server_api is kept alive only through auth_client.base_client (Arc<dyn BaseClient>).
         Self {
-            server_api,
             auth_client,
             http_client,
         }
@@ -1526,16 +1525,9 @@ impl ServerApiProvider {
         ));
         let http_client = server_api.client.clone();
         Self {
-            server_api,
             auth_client,
             http_client,
         }
-    }
-
-    /// Returns a handle to the underlying [`ServerApi`] object.
-    /// Prefer retrieving a specific trait object related to the methods you're calling.
-    pub fn get(&self) -> Arc<ServerApi> {
-        self.server_api.clone()
     }
 
     pub fn get_auth_client(&self) -> Arc<dyn AuthClient> {

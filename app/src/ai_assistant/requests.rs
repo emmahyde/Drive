@@ -15,7 +15,6 @@ use crate::ai_assistant::utils::{AssistantTranscriptPart, TranscriptPartSubType}
 use crate::auth::AuthStateProvider;
 use crate::send_telemetry_from_ctx;
 use crate::server::server_api::ai::AIClient;
-use crate::server::server_api::ServerApi;
 use crate::server::telemetry::{TelemetryEvent, WarpAIRequestResult};
 use crate::workspaces::user_workspaces::UserWorkspaces;
 
@@ -67,7 +66,6 @@ pub enum GenerateDialogueResult {
 }
 
 pub struct Requests {
-    server_api: Arc<ServerApi>,
     ai_client: Arc<dyn AIClient>,
     request_status: RequestStatus,
     request_limit_info: RequestLimitInfo,
@@ -108,7 +106,6 @@ impl Requests {
 /// Public interface.
 impl Requests {
     pub fn new(
-        server_api: Arc<ServerApi>,
         ai_client: Arc<dyn AIClient>,
         ctx: &mut ModelContext<Self>,
     ) -> Self {
@@ -119,7 +116,6 @@ impl Requests {
         let request_limit_info = cached_request_limit_info.unwrap_or_default();
 
         let requests = Self {
-            server_api,
             ai_client,
             current_transcript: Vec::new(),
             current_transcript_summarized: false,
@@ -167,12 +163,9 @@ impl Requests {
 
     /// Starts a Warp AI request against the server with the given request prompt.
     pub fn issue_request(&mut self, request: String, ctx: &mut ModelContext<Self>) {
-        let server_api = self.server_api.clone();
         let raw_request = request.trim();
-        let request_for_api = raw_request.to_string();
         let transcript = self.current_transcript.clone();
         let transcript_part_index = transcript.len();
-        let ai_execution_context = self.ai_execution_context.clone();
 
         let request_in_markdown = markdown_segments_from_text(
             transcript_part_index,
@@ -183,9 +176,10 @@ impl Requests {
         let future_handle = ctx.spawn(
             async move {
                 let start_time = Utc::now();
-                (start_time, server_api
-                    .generate_dialogue_answer(transcript, request_for_api, ai_execution_context)
-                    .await)
+                // AI dialogue requires cloud connection; Drive is zero-egress.
+                (start_time, Err::<GenerateDialogueResult, anyhow::Error>(anyhow::anyhow!(
+                    "AI dialogue is unavailable in zero-egress mode"
+                )))
             },
             move |model, (start_time, response), ctx| {
                 let succeeded = response.is_ok();
@@ -418,7 +412,6 @@ impl Requests {
         use crate::server::server_api::ServerApiProvider;
 
         Self {
-            server_api: ServerApiProvider::new_for_test().get(),
             ai_client: ServerApiProvider::new_for_test().get_ai_client(),
             current_transcript: transcript,
             current_transcript_summarized: false,

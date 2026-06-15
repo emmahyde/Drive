@@ -2159,7 +2159,7 @@ impl AgentDriver {
         harness: &dyn ThirdPartyHarness,
         foreground: &ModelSpawner<Self>,
     ) -> Result<Arc<dyn harness::HarnessRunner>, AgentDriverError> {
-        let (working_dir, task_id, server_api, terminal_driver) = foreground
+        let (working_dir, task_id, harness_support_client, ai_client, terminal_driver) = foreground
             .spawn(|me, ctx| {
                 if me.harness.is_some() {
                     log::error!(
@@ -2168,10 +2168,12 @@ impl AgentDriver {
                     return Err(AgentDriverError::InvalidRuntimeState);
                 }
 
+                let provider = ServerApiProvider::as_ref(ctx);
                 Ok((
                     me.working_dir.clone(),
                     me.task_id,
-                    ServerApiProvider::as_ref(ctx).get(),
+                    provider.get_harness_support_client(),
+                    provider.get_ai_client(),
                     me.terminal_driver.clone(),
                 ))
             })
@@ -2201,7 +2203,7 @@ impl AgentDriver {
                     skill,
                     attachments_dir: attachments_dir.clone(),
                 };
-                let resolved = server_api
+                let resolved = harness_support_client
                     .resolve_prompt(request)
                     .await
                     .map_err(AgentDriverError::PromptResolutionFailed)?;
@@ -2259,7 +2261,8 @@ impl AgentDriver {
                 server_context.as_deref(),
                 &working_dir,
                 task_id,
-                server_api,
+                harness_support_client,
+                ai_client,
                 terminal_driver,
                 resume,
                 &resolved_env_vars,

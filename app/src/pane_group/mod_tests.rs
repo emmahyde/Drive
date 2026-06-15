@@ -116,7 +116,7 @@ fn initialize_app(app: &mut App) {
     // Disabled (`None`) IapManager so shared-session viewer code that reads the
     // singleton doesn't panic in tests; it is an inert no-op.
     app.add_singleton_model(|ctx| IapManager::new(None, ctx));
-    app.add_singleton_model(|ctx| ChangelogModel::new(ServerApiProvider::as_ref(ctx).get()));
+    app.add_singleton_model(|ctx| ChangelogModel::new(ServerApiProvider::as_ref(ctx).get_http_client()));
     app.add_singleton_model(|_| AuthStateProvider::new_for_test());
     app.add_singleton_model(AppTelemetryContextProvider::new_context_provider);
     app.add_singleton_model(AuthManager::new_for_test);
@@ -243,7 +243,7 @@ fn mock_pane_group(app: &mut App, options: MockOptions) -> ViewHandle<PaneGroup>
             PaneGroup::new_with_panes_layout(
                 tips_model,
                 user_default_shell_changed_banner_dismissal_model_handle,
-                ServerApiProvider::as_ref(ctx).get(),
+                ServerApiProvider::as_ref(ctx).get_http_client(),
                 options.layout,
                 block_lists,
                 None,
@@ -1402,7 +1402,7 @@ fn create_shared_session_viewer_with_cloud_mode_populates_ambient_agent_view_mod
         pane_group.update(&mut app, |panes, ctx| {
             let resources = TerminalViewResources {
                 tips_completed: panes.tips_completed.clone(),
-                server_api: panes.server_api.clone(),
+                http_client: panes.http_client.clone(),
                 model_event_sender: panes.model_event_sender.clone(),
             };
             let (terminal_view, _terminal_manager) = PaneGroup::create_shared_session_viewer(
@@ -1434,7 +1434,7 @@ fn create_shared_session_viewer_without_cloud_mode_does_not_populate_ambient_age
         pane_group.update(&mut app, |panes, ctx| {
             let resources = TerminalViewResources {
                 tips_completed: panes.tips_completed.clone(),
-                server_api: panes.server_api.clone(),
+                http_client: panes.http_client.clone(),
                 model_event_sender: panes.model_event_sender.clone(),
             };
             let (terminal_view, _terminal_manager) = PaneGroup::create_shared_session_viewer(
@@ -3087,7 +3087,7 @@ fn test_focused_pane_is_synchronized_with_application_focus() {
                     PaneGroup::new_with_panes_layout(
                         tips_model,
                         user_default_shell_changed_banner_dismissal_model_handle,
-                        ServerApiProvider::as_ref(ctx).get(),
+                        ServerApiProvider::as_ref(ctx).get_http_client(),
                         panes_layout,
                         block_lists,
                         None,

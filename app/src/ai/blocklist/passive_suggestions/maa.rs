@@ -9,9 +9,7 @@ use warpui::r#async::SpawnedFutureHandle;
 use warpui::{Entity, EntityId, ModelContext, ModelHandle, SingletonEntity};
 
 use super::super::controller::{BlocklistAIController, BlocklistAIControllerEvent};
-use crate::ai::agent::api::{
-    generate_multi_agent_output, generate_multi_agent_output_local, mcp_peer_lookup_for,
-};
+use crate::ai::agent::api::{generate_multi_agent_output_local, mcp_peer_lookup_for};
 use crate::ai::local_backend_provider::LocalBackendProvider;
 use crate::ai::mcp::TemplatableMCPServerManager;
 use crate::ai::agent::conversation::AIConversationId;
@@ -27,7 +25,6 @@ use crate::ai::blocklist::{
 };
 use crate::ai::paths::host_native_absolute_path;
 use crate::auth::auth_state::AuthStateProvider;
-use crate::server::server_api::ServerApiProvider;
 use crate::settings::AISettings;
 use crate::terminal::event::{BlockType, UserBlockCompleted};
 use crate::terminal::model::session::active_session::ActiveSession;
@@ -179,7 +176,6 @@ impl PassiveSuggestionsModel {
             return;
         };
 
-        let server_api = ServerApiProvider::as_ref(ctx).get();
         let local_backend = LocalBackendProvider::as_ref(ctx).get();
         let peer_lookup = mcp_peer_lookup_for(TemplatableMCPServerManager::as_ref(ctx));
         let (cancellation_tx, cancellation_rx) = futures::channel::oneshot::channel();
@@ -196,10 +192,9 @@ impl PassiveSuggestionsModel {
                         )
                         .await
                     }
-                    None => {
-                        generate_multi_agent_output(server_api, request_params, cancellation_rx)
-                            .await
-                    }
+                    None => Err(ai::agent::convert::ConvertToAPITypeError::Other(
+                        anyhow::anyhow!("No local AI backend available (zero-egress mode)"),
+                    )),
                 };
                 extract_suggestion_from_stream(stream_result).await
             },

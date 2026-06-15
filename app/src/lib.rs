@@ -1124,7 +1124,6 @@ pub(crate) fn initialize_app(
         move |ctx| ServerApiProvider::new(auth_state, agent_source, iap_state, ctx)
     });
 
-    let server_api = server_api_provider.as_ref(ctx).get();
     // SPEC §5.2: LocalAIClient replaces ServerApi here; ServerApiProvider stays until Wave 2.4.
     let ai_client: std::sync::Arc<dyn server::server_api::ai::AIClient> =
         ::ai::local_client::LocalAIClient::new();
@@ -1145,7 +1144,6 @@ pub(crate) fn initialize_app(
 
     ctx.add_singleton_model(|ctx| {
         AuthManager::new(
-            server_api.clone(),
             server_api_provider.as_ref(ctx).get_auth_client(),
             ctx,
         )
@@ -1546,9 +1544,8 @@ pub(crate) fn initialize_app(
     ctx.add_singleton_model(CustomSecretRegexUpdater::new);
 
     // Register the `TelemetryCollection` singleton model.
-    let server_api_clone = server_api.clone();
     ctx.add_singleton_model(|ctx| {
-        let telemetry_collector = TelemetryCollector::new(server_api_clone);
+        let telemetry_collector = TelemetryCollector::new();
         telemetry_collector.initialize_telemetry_collection(ctx);
         telemetry_collector
     });
@@ -1606,7 +1603,7 @@ pub(crate) fn initialize_app(
     ctx.add_singleton_model(|_| DisplayCount(display_count));
 
     ctx.add_singleton_model(|_| RelaunchModel::new());
-    ctx.add_singleton_model(|_| ChangelogModel::new(server_api.clone()));
+    ctx.add_singleton_model(|ctx| ChangelogModel::new(server_api_provider.as_ref(ctx).get_http_client()));
     ctx.add_singleton_model(|_| GitHubAuthNotifier::new());
     ctx.add_singleton_model(|_| NetworkStatus::new());
     ctx.add_singleton_model(|_| SystemStats::new());
@@ -1630,7 +1627,7 @@ pub(crate) fn initialize_app(
     #[cfg(feature = "voice_input")]
     ctx.add_singleton_model(voice_input::VoiceInput::new);
     ctx.add_singleton_model(|_| {
-        VoiceTranscriber::new(Arc::new(ServerVoiceTranscriber::new(server_api.clone())))
+        VoiceTranscriber::new(Arc::new(ServerVoiceTranscriber::new()))
     });
 
     let notebooks = cloud_objects
@@ -1868,7 +1865,7 @@ pub(crate) fn initialize_app(
         ctx.add_singleton_model(ScheduledAgentManager::new);
     }
 
-    AutoupdateState::register(ctx, server_api.clone());
+    AutoupdateState::register(ctx, server_api_provider.as_ref(ctx).get_http_client());
 
     ctx.add_singleton_model(LocalWorkflows::new);
 

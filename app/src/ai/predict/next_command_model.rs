@@ -30,7 +30,7 @@ use crate::completer::SessionContext;
 #[cfg(feature = "local_fs")]
 use crate::persistence::{database_file_path_for_scope, establish_ro_connection, PersistenceScope};
 use crate::report_error;
-use crate::server::server_api::{AIApiError, ServerApi};
+use crate::server::server_api::AIApiError;
 use crate::settings::AISettings;
 use crate::terminal::event::UserBlockCompleted;
 use crate::terminal::input::{CompleterData, IntelligentAutosuggestionResult};
@@ -132,7 +132,6 @@ pub struct ZeroStateSuggestionInfo {
 pub struct NextCommandModel {
     sessions: ModelHandle<Sessions>,
     model: Arc<FairMutex<TerminalModel>>,
-    server_api: Arc<ServerApi>,
     #[cfg(feature = "local_fs")]
     conn: Option<Arc<Mutex<SqliteConnection>>>,
 
@@ -156,7 +155,6 @@ impl NextCommandModel {
     pub fn new(
         sessions: ModelHandle<Sessions>,
         model: Arc<FairMutex<TerminalModel>>,
-        server_api: Arc<ServerApi>,
     ) -> Self {
         #[cfg(feature = "local_fs")]
         let conn = database_file_path_for_scope(&PersistenceScope::App)
@@ -169,7 +167,6 @@ impl NextCommandModel {
         Self {
             sessions,
             model,
-            server_api,
             #[cfg(feature = "local_fs")]
             conn,
             next_command_state: NextCommandSuggestionState::None,
@@ -342,7 +339,6 @@ impl NextCommandModel {
         previous_result: Option<IntelligentAutosuggestionResult>,
         ctx: &mut ModelContext<Self>,
     ) {
-        let server_api = self.server_api.clone();
         let terminal_model = self.model.clone();
         let cached_next_command_context = self.cached_zerostate_next_command_context.clone();
 
@@ -466,7 +462,7 @@ impl NextCommandModel {
                     // For zero-state next command suggestions, return the result immediately.
                     let Some(prefix) = prefix else {
                         return (
-                            server_api.generate_ai_input_suggestions(&request).await,
+                            Ok(Default::default()),
                             request,
                             true,
                             start_ts_ms,
@@ -546,10 +542,9 @@ impl NextCommandModel {
                         }
                     };
 
-                    // Only if we have no commands from history and no completions, use the LLM to generate a partial suggestion.
-                    let response = server_api.generate_ai_input_suggestions(&request).await;
+                    // Cloud LLM path removed in zero-egress mode; return empty result.
                     (
-                        response,
+                        Ok(Default::default()),
                         request,
                         true,
                         start_ts_ms,

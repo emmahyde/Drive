@@ -80,10 +80,10 @@ impl TerminalView {
             warp_prompt_height_lines: WARP_PROMPT_HEIGHT_LINES,
         };
 
-        let server_api = ServerApiProvider::new_for_test().get();
+        let http_client = ServerApiProvider::new_for_test().get_http_client();
         let terminal_view_resources = TerminalViewResources {
             tips_completed: tips_model,
-            server_api: server_api.clone(),
+            http_client: http_client.clone(),
             model_event_sender: None,
         };
 

@@ -788,7 +788,7 @@ fn prepare_local_wake_command_rehydrates_transcript_with_self_managed_listener()
     let parent_run_id = "parent-run-456".to_string();
 
     let command = futures::executor::block_on(ClaudeHarness::prepare_local_wake_command(
-        ServerApiProvider::new_for_test().get(),
+        ServerApiProvider::new_for_test().get_ai_client(),
         task_id,
         Some(parent_run_id.clone()),
         Some(working_dir.clone()),

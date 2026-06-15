@@ -29,7 +29,7 @@ use crate::ai::agent_events::{
 use crate::ai::ambient_agents::AmbientAgentTaskId;
 use crate::server::retry_strategies::is_transient_http_error;
 use crate::server::server_api::ai::{AIClient, AgentRunEvent, TaskListFilter};
-use crate::server::server_api::{ServerApi, ServerApiProvider};
+use crate::server::server_api::ServerApiProvider;
 
 /// Backoff schedule (seconds) for the post-restore
 /// `get_ambient_agent_task` retry on transient errors: 1s, 2s, 5s, then 10s max.
@@ -282,7 +282,6 @@ struct OrchestratorStreamState {
 /// consumer registers.
 pub struct OrchestrationEventStreamer {
     ai_client: Arc<dyn AIClient>,
-    server_api: Arc<ServerApi>,
     /// Per-conversation streaming state.
     streams: HashMap<AIConversationId, ConversationStreamState>,
     /// Per-orchestrator viewer-mode entries (one ancestor SSE per
@@ -334,7 +333,7 @@ enum DesiredSseFilter {
 impl OrchestrationEventStreamer {
     fn message_hydrator_for_run_id(&self, run_id: &str) -> MessageHydrator {
         match run_id.parse::<AmbientAgentTaskId>() {
-            Ok(task_id) => MessageHydrator::for_task(self.server_api.clone(), task_id),
+            Ok(task_id) => MessageHydrator::for_task(self.ai_client.clone(), task_id),
             Err(_) => MessageHydrator::new(self.ai_client.clone()),
         }
     }
@@ -421,14 +420,12 @@ impl OrchestrationEventStreamer {
     pub fn new(ctx: &mut ModelContext<Self>) -> Self {
         let provider = ServerApiProvider::as_ref(ctx);
         let ai_client = provider.get_ai_client();
-        let server_api = provider.get();
         let history_model = BlocklistAIHistoryModel::handle(ctx);
         ctx.subscribe_to_model(&history_model, |me, event, ctx| {
             me.handle_history_event(event, ctx);
         });
         Self {
             ai_client,
-            server_api,
             streams: HashMap::new(),
             viewer_mode_orchestrators: HashMap::new(),
             next_sse_generation: 0,
@@ -444,7 +441,6 @@ impl OrchestrationEventStreamer {
     #[cfg(test)]
     pub(super) fn new_with_clients_for_test(
         ai_client: Arc<dyn AIClient>,
-        server_api: Arc<ServerApi>,
         ctx: &mut ModelContext<Self>,
     ) -> Self {
         let history_model = BlocklistAIHistoryModel::handle(ctx);
@@ -453,7 +449,6 @@ impl OrchestrationEventStreamer {
         });
         Self {
             ai_client,
-            server_api,
             streams: HashMap::new(),
             viewer_mode_orchestrators: HashMap::new(),
             next_sse_generation: 0,
@@ -807,7 +802,6 @@ impl OrchestrationEventStreamer {
         cursor: i64,
         ctx: &mut ModelContext<Self>,
     ) {
-        let server_api = self.server_api.clone();
         let (tx, rx) = mpsc::unbounded();
         let generation = self.next_sse_generation;
         self.next_sse_generation += 1;
@@ -825,7 +819,7 @@ impl OrchestrationEventStreamer {
             include_self: false,
         };
         let config = AgentEventDriverConfig::retry_forever(filter, cursor);
-        let source = ServerApiAgentEventSource::new(server_api);
+        let source = ServerApiAgentEventSource::new();
 
         let handle = ctx.spawn(
             async move {
@@ -1666,7 +1660,7 @@ impl OrchestrationEventStreamer {
         );
 
         let ai_client = self.ai_client.clone();
-        let source = ServerApiAgentEventSource::new(self.server_api.clone());
+        let source = ServerApiAgentEventSource::new();
         let task_run_id = run_id.clone();
         let handle = ctx.spawn(
             async move {
@@ -1794,8 +1788,6 @@ impl OrchestrationEventStreamer {
             .map(|s| s.event_cursor)
             .unwrap_or(0);
 
-        let server_api = self.server_api.clone();
-
         let self_run_id = self.self_run_id(conversation_id, ctx).unwrap_or_default();
 
         let (tx, rx) = mpsc::unbounded();
@@ -1809,7 +1801,7 @@ impl OrchestrationEventStreamer {
         );
 
         let config = AgentEventDriverConfig::retry_forever(filter.clone(), cursor);
-        let source = ServerApiAgentEventSource::new(server_api);
+        let source = ServerApiAgentEventSource::new();
         let hydrator = self.message_hydrator_for_run_id(&self_run_id);
 
         let handle = ctx.spawn(
