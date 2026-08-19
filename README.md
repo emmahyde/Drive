@@ -24,7 +24,7 @@
   <a href="https://www.warp.dev/blog/how-warp-works">How Warp Works</a>
 </p>
 
-> [!NOTE]
+> [!WARNING]
 > This is an independent fork of [Warp](https://github.com/warpdotdev/warp) with telemetry removed.
 >
 > The Warp UI components remain available under the MIT License. The rest of this repository, including our modifications, is distributed under the GNU Affero General Public License v3.0 (AGPL-3.0). Copyright and license notices have been preserved, and the corresponding source is available in this repository.
