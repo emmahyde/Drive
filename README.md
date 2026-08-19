@@ -25,6 +25,15 @@
 </p>
 
 > [!NOTE]
+> This is an independent fork of [Warp](https://github.com/warpdotdev/warp) with telemetry removed.
+>
+> The Warp UI components remain available under the MIT License. The rest of this repository, including our modifications, is distributed under the GNU Affero General Public License v3.0 (AGPL-3.0). Copyright and license notices have been preserved, and the corresponding source is available in this repository.
+>
+> This project is not affiliated with or endorsed by Warp.
+>
+> Below is the state of the original source README.md at the time of the last update.
+
+> [!NOTE]
 > OpenAI is the founding sponsor of the new, open-source Warp repository, and the new agentic management workflows are powered by GPT models.
 
 <h1></h1>
